@@ -17,12 +17,26 @@ export class WelcomeScreen {
     const line1El = this.element.querySelector('.welcome-line-1');
     const line2El = this.element.querySelector('.welcome-line-2');
     if (line1El && settings.welcomeLine1) line1El.textContent = settings.welcomeLine1;
-    if (line2El && settings.welcomeLine2) line2El.textContent = settings.welcomeLine2;
+    if (line2El) {
+      const brandTitle = (settings.welcomeLine2 || WELCOME_LINE_2 || 'SSIRO Classes').trim();
+      if (brandTitle.toLowerCase() === 'ssiro classes') {
+        line2El.innerHTML = 'SSIRO <span class="welcome-gradient-text">Classes</span>';
+      } else {
+        line2El.textContent = brandTitle;
+        line2El.classList.add('welcome-gradient-text');
+      }
+    }
 
-    // AUDIT-FIX: BUG-007 - Render custom logo if saved on device
+    // AUDIT-FIX: BUG-007 - Render custom logo if saved on device, otherwise always use inbuilt logo
     const logoImg = this.element.querySelector('#welcomeLogoImg') as HTMLImageElement;
-    if (logoImg && settings.customLogo) {
-      logoImg.src = settings.customLogo;
+    if (logoImg) {
+      const defaultLogoSrc = './icons/ssiro-modern-logo.png';
+      logoImg.onerror = () => {
+        if (!logoImg.src.includes('ssiro-modern-logo.png')) {
+          logoImg.src = defaultLogoSrc;
+        }
+      };
+      logoImg.src = settings.customLogo && settings.customLogo.trim() ? settings.customLogo : defaultLogoSrc;
     }
 
     // If "Show welcome screen" is turned off, use compact version per requirement 9
