@@ -4,7 +4,7 @@ import { store } from '../state/store';
 import { keyVault } from './keyVault';
 import { AITask, ChatPayload, VisionPayload, QualityPreference, ModelInfo } from './providers/types';
 import { PROVIDERS_REGISTRY } from './providers/registry';
-import { discoverModels } from './modelDiscovery';
+import { discoverModels, clearModelCache } from './modelDiscovery';
 import { pickBestModel, getNextStrongerModel, TASK_PROFILES } from './modelCatalog';
 import { quotaManager, FriendlyErrorResult } from './quotaManager';
 import { responseCache } from './responseCache';
@@ -386,8 +386,11 @@ export class AIRouter {
         ];
       }
 
-      // Inner model loop (Economy fallback within same provider on 429)
-      for (const chosenModel of modelCandidates) {
+      let refreshedLiveModels = false;
+
+      // Inner model loop (Economy & live model fallback within same provider)
+      for (let mIdx = 0; mIdx < modelCandidates.length; mIdx++) {
+        const chosenModel = modelCandidates[mIdx];
         if (controller.signal.aborted) {
           throw new Error('अनुरोध रद्द कर दिया गया (Request aborted)');
         }
@@ -508,6 +511,31 @@ export class AIRouter {
               );
               continue; // try next candidate within same provider
             }
+          }
+
+          // If model was decommissioned/deprecated/not found, force-refresh live models once and append any new active models
+          const errStr = String(err?.message || '').toLowerCase();
+          if (
+            !refreshedLiveModels &&
+            (errStr.includes('decommission') ||
+              errStr.includes('no longer supported') ||
+              errStr.includes('not found') ||
+              errStr.includes('404'))
+          ) {
+            refreshedLiveModels = true;
+            try {
+              clearModelCache(pId);
+              const freshModels = await discoverModels(pId, apiKey, true);
+              for (const fm of freshModels) {
+                if (
+                  fm.id !== chosenModel.id &&
+                  !modelCandidates.some((c) => c.id === fm.id) &&
+                  (isVisionTask ? fm.supportsVision : fm.supportsText)
+                ) {
+                  modelCandidates.push(fm);
+                }
+              }
+            } catch {}
           }
 
           console.warn(`AI Router: Model ${chosenModel.id} on ${pId} failed:`, err);

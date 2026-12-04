@@ -72,17 +72,20 @@ export class OpenAICompatProvider implements AIProvider {
     const models: ModelInfo[] = [];
 
     for (const item of rawList) {
+      if (typeof item === 'object' && item.active === false) continue;
       const id = typeof item === 'string' ? item : item.id;
       if (!id || typeof id !== 'string') continue;
 
       const lower = id.toLowerCase();
-      // Filter out embeddings / tts / audio-only / image-gen models from chat list
+      // Filter out embeddings / tts / audio-only / image-gen / guard models from chat list
       if (
         lower.includes('embed') ||
         lower.includes('tts') ||
         lower.includes('dall-e') ||
         lower.includes('whisper') ||
-        lower.includes('imagine')
+        lower.includes('imagine') ||
+        lower.includes('guard') ||
+        lower.includes('orpheus')
       ) {
         continue;
       }
