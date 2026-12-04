@@ -138,8 +138,9 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // Bump service worker cache version to v1.4.3
-        cacheId: 'ssiro-smart-studio-v1.4.3',
+        // Bump service worker cache version to v1.4.4
+        cacheId: 'ssiro-smart-studio-v1.4.4',
+        cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,wasm}']

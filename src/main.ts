@@ -84,6 +84,11 @@ if ('serviceWorker' in navigator) {
     .then(({ registerSW }) => {
       const updateSW = registerSW({
         immediate: true,
+        onRegisteredSW(_swUrl, r) {
+          if (r) {
+            r.update().catch(() => {});
+          }
+        },
         onNeedRefresh() {
           console.log('New Smart Studio update available. Auto-updating cache...');
           try {
