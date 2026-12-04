@@ -9,6 +9,11 @@ import { InkTransaction } from './transaction';
 import { smartInkInspector } from './inspector';
 import { aiRouter } from '../ai/aiRouter';
 import { keyVault } from '../ai/keyVault';
+import {
+  AUTO_CORRECT_OCR_PROMPT,
+  isNoVisionOrModelMissingError,
+  runLocalOcrWithAiAutoCorrect
+} from '../ai/ocrFallback';
 import { getThresholds } from './thresholds';
 
 export class SmartInkController {
@@ -127,7 +132,7 @@ export class SmartInkController {
 
     // ECON: Speculative recognition ONLY when Smart Text toggle (✍→Aa) is explicitly ON (Part B / D4)
     if (s.isHandwritingEnabled) {
-      const speculativeDelay = 500;
+      const speculativeDelay = 1050;
       setTimeout(() => {
         if (this.pendingStrokes.length > 0 && !this.speculativeController) {
           this.launchSpeculativeRecognition();
@@ -138,10 +143,10 @@ export class SmartInkController {
     // Sync thresholds with user sensitivity setting
     shapeFitter.setThresholds(getThresholds(s.settings.smartInkSensitivity || 'normal'));
 
-    // Standard timer delay: shape delay 0.45s, highlighter 0.15s, text 1.0s (Part D)
+    // Standard timer delay: shape delay 0.45s, highlighter 0.15s, text 1.55s
     const classification = inkClassifier.classifyStroke(stroke, this.pendingStrokes);
 
-    let delayMs = s.settings.smartInkTextDelayMs || 1000;
+    let delayMs = s.settings.smartInkTextDelayMs || 1550;
     if (s.settings.smartInkConvertText === 'line') {
       delayMs = 2000;
     }
@@ -482,21 +487,28 @@ export class SmartInkController {
         // Render strokes to offscreen cropped canvas
         const crop = this.renderStrokesToPng(strokes);
 
-        // Prompt per spec
-        const prompt =
-          'Transcribe the handwritten words in this image exactly. Return only the typeset words separated by single spaces. Preserve Devanagari matras and shirorekha. No markdown, no explanation.';
+        const prompt = AUTO_CORRECT_OCR_PROMPT;
 
         let transcription = '';
         if (this.speculativePromise) {
           transcription = await this.speculativePromise;
-        } else {
-          const result = await aiRouter.run('handwriting-ocr', {
-            image: crop.base64Png,
-            prompt,
-            temperature: 0.0,
-            maxTokens: 60
-          });
-          transcription = result.text.trim();
+        }
+        if (!transcription) {
+          try {
+            const result = await aiRouter.run('handwriting-ocr', {
+              image: crop.base64Png,
+              prompt,
+              temperature: 0.0,
+              maxTokens: 80
+            });
+            transcription = result.text.trim();
+          } catch (ocrErr: any) {
+            if (isNoVisionOrModelMissingError(ocrErr)) {
+              transcription = await runLocalOcrWithAiAutoCorrect(crop.base64Png);
+            } else {
+              throw ocrErr;
+            }
+          }
         }
 
         this.speculativePromise = null;
@@ -584,8 +596,7 @@ export class SmartInkController {
     const strokes = [...this.pendingStrokes];
     const crop = this.renderStrokesToPng(strokes);
 
-    const prompt =
-      'Transcribe the handwritten words in this image exactly. Return only the typeset words separated by single spaces. Preserve Devanagari matras and shirorekha. No markdown, no explanation.';
+    const prompt = AUTO_CORRECT_OCR_PROMPT;
 
     this.speculativePromise = aiRouter
       .run(

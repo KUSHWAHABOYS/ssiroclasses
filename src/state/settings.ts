@@ -99,7 +99,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultHighlighterAlpha: 0.25,
   defaultEraserSize: 36,
   eraserMode: 'stroke',
-  handwritingDelayMs: 1800,
+  handwritingDelayMs: 1550,
   handwritingProvider: 'gemini',
   voiceLang: 'hi-IN',
   geminiModel: 'gemini-3.5-flash',

@@ -3,6 +3,11 @@ import { Stroke, annotationStore } from './annotationStore';
 import { aiRouter } from '../ai/aiRouter';
 import { keyVault } from '../ai/keyVault';
 import { store } from '../state/store';
+import {
+  AUTO_CORRECT_OCR_PROMPT,
+  isNoVisionOrModelMissingError,
+  runLocalOcrWithAiAutoCorrect
+} from '../ai/ocrFallback';
 
 export interface BoundingBox {
   minX: number;
@@ -60,16 +65,22 @@ export class GeminiHandwritingRecognizer implements HandwritingRecognizer {
     const dataUrl = canvas.toDataURL('image/png');
     const base64Png = dataUrl.replace(/^data:image\/png;base64,/, '');
 
-    const prompt =
-      'Transcribe the single handwritten word or short phrase in this image exactly. Return only the text. Preserve Devanagari matras and shirorekha. If it is Hindi return Devanagari only; if English return Latin letters only. No explanation.';
+    const prompt = AUTO_CORRECT_OCR_PROMPT;
 
-    const result = await aiRouter.run('handwriting-ocr', {
-      image: base64Png,
-      prompt,
-      temperature: 0.0,
-      maxTokens: 60
-    });
-    return result.text.trim();
+    try {
+      const result = await aiRouter.run('handwriting-ocr', {
+        image: base64Png,
+        prompt,
+        temperature: 0.0,
+        maxTokens: 80
+      });
+      return result.text.trim();
+    } catch (err: any) {
+      if (isNoVisionOrModelMissingError(err)) {
+        return await runLocalOcrWithAiAutoCorrect(base64Png);
+      }
+      throw err;
+    }
   }
 }
 
