@@ -32,8 +32,8 @@ const grokProvider = new OpenAICompatProvider({
   name: 'xAI Grok',
   baseUrl: 'https://api.x.ai/v1',
   expectedHost: 'api.x.ai',
-  defaultModel: 'grok-2-latest',
-  defaultVisionModel: 'grok-2-vision-latest'
+  defaultModel: 'grok-3-mini',
+  defaultVisionModel: 'grok-2-vision-1212'
 });
 
 const groqProvider = new OpenAICompatProvider({
@@ -113,7 +113,7 @@ export const PROVIDERS_REGISTRY: Record<string, ProviderMetadata> = {
     expectedHost: 'api.x.ai',
     keyPrefixes: ['xai-'],
     keyHint: 'xai-...',
-    allowsBrowserCors: false,
+    allowsBrowserCors: true,
     docUrl: 'https://console.x.ai/',
     adapter: grokProvider
   },
@@ -124,7 +124,7 @@ export const PROVIDERS_REGISTRY: Record<string, ProviderMetadata> = {
     expectedHost: 'api.groq.com',
     keyPrefixes: ['gsk_'],
     keyHint: 'gsk_...',
-    allowsBrowserCors: false,
+    allowsBrowserCors: true,
     docUrl: 'https://console.groq.com/keys',
     adapter: groqProvider
   },

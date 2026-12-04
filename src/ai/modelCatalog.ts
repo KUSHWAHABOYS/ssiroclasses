@@ -91,28 +91,31 @@ export const TASK_PROFILES: Record<AITask, TaskProfile> = {
 
 export const PROVIDER_TIER_RANKINGS: Record<string, Partial<Record<ModelTier, string[]>>> = {
   gemini: {
-    // ECON: Economy tier prefers Flash-Lite, then Flash-8b, then standard Flash (highest free quota & lowest cost)
+    // ECON: Economy tier prefers Flash-Lite, then standard Flash (highest free quota & lowest cost)
     economy: [
+      'gemini-2.5-flash-lite',
       'gemini-2.0-flash-lite',
-      'gemini-2.0-flash-lite-preview',
-      'gemini-1.5-flash-8b',
+      'gemini-2.5-flash',
       'gemini-2.0-flash',
       'gemini-1.5-flash'
     ],
     flagship: [
+      'gemini-2.5-pro',
+      'gemini-2.5-flash',
       'gemini-2.0-flash',
-      'gemini-1.5-pro',
-      'gemini-1.5-pro-latest'
+      'gemini-1.5-pro'
     ],
     balanced: [
+      'gemini-2.5-flash',
       'gemini-2.0-flash',
-      'gemini-1.5-flash',
+      'gemini-2.5-flash-lite',
       'gemini-2.0-flash-lite'
     ],
     fast: [
+      'gemini-2.5-flash-lite',
       'gemini-2.0-flash-lite',
-      'gemini-1.5-flash-8b',
-      'gemini-1.5-flash'
+      'gemini-2.5-flash',
+      'gemini-2.0-flash'
     ]
   },
   openai: {
@@ -145,16 +148,32 @@ export const PROVIDER_TIER_RANKINGS: Record<string, Partial<Record<ModelTier, st
     ]
   },
   grok: {
+    economy: [
+      'grok-3-mini',
+      'grok-3-mini-fast',
+      'grok-3-fast',
+      'grok-4-fast',
+      'grok-2-vision-1212',
+      'grok-2-latest'
+    ],
     flagship: [
-      'grok-2-latest',
+      'grok-4',
+      'grok-3',
+      'grok-2-vision-1212',
       'grok-2-vision-latest',
-      'grok-2'
+      'grok-2-latest'
     ],
     balanced: [
-      'grok-2-latest',
-      'grok-beta'
+      'grok-3',
+      'grok-3-mini',
+      'grok-4-fast',
+      'grok-2-vision-1212',
+      'grok-2-latest'
     ],
     fast: [
+      'grok-3-mini',
+      'grok-3-fast',
+      'grok-4-fast',
       'grok-beta'
     ]
   },

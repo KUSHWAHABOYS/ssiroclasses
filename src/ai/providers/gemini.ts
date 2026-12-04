@@ -95,9 +95,9 @@ export class GeminiProvider implements AIProvider {
       maxOutputTokens: payload.maxTokens ?? 600
     };
 
-    // ECON: Disable thinking tokens by default (thinkingBudget: 0) for Gemini 2.0+ models
-    // Thinking tokens count as output quota; only "Better answer" may use higher thinking (Part C2.2)
-    if (cleanModel.includes('2.0') || cleanModel.includes('2.5') || payload.thinkingBudget !== undefined) {
+    // ECON: Disable thinking tokens by default (thinkingBudget: 0) ONLY on Gemini 2.5+ models
+    // Gemini 2.0 / 1.5 models reject thinkingConfig with HTTP 400 Bad Request
+    if (cleanModel.includes('2.5') || cleanModel.includes('gemini-3')) {
       genConfig.thinkingConfig = {
         thinkingBudget: payload.thinkingBudget ?? 0
       };
@@ -180,7 +180,7 @@ export class GeminiProvider implements AIProvider {
       maxOutputTokens: payload.maxTokens ?? 800
     };
 
-    if (cleanModel.includes('2.0') || cleanModel.includes('2.5') || payload.thinkingBudget !== undefined) {
+    if (cleanModel.includes('2.5') || cleanModel.includes('gemini-3')) {
       genConfig.thinkingConfig = {
         thinkingBudget: payload.thinkingBudget ?? 0
       };

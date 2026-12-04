@@ -1,6 +1,7 @@
 import { store } from '../state/store';
 import { keyVault } from '../ai/keyVault';
 import { detectProviderFromKeyShape, PROVIDERS_REGISTRY } from '../ai/providers/registry';
+import { clearModelCache } from '../ai/modelDiscovery';
 import { slideView } from '../presenter/slideView';
 import { DEFAULT_SETTINGS, AppSettings, generateSyncUrl } from '../state/settings';
 import { slideRenderer } from '../presenter/renderer';
@@ -1309,6 +1310,11 @@ export class SettingsPanel {
       if (keyVal) {
         const detected = detectProviderFromKeyShape(keyVal) || 'gemini';
         await keyVault.storeKey(detected, keyVal);
+        clearModelCache(detected);
+        const curPriority = store.getState().settings.aiProviderPriority || [];
+        store.updateSettings({
+          aiProviderPriority: [detected, ...curPriority.filter((p) => p !== detected)]
+        });
         updateProviderBadge(keyVal);
       }
     });
@@ -1390,6 +1396,11 @@ export class SettingsPanel {
         const keyVal = geminiKeyInput.value.trim();
         const detected = detectProviderFromKeyShape(keyVal) || 'gemini';
         await keyVault.storeKey(detected, keyVal);
+        clearModelCache(detected);
+        const curPriority = store.getState().settings.aiProviderPriority || [];
+        store.updateSettings({
+          aiProviderPriority: [detected, ...curPriority.filter((p) => p !== detected)]
+        });
       }
 
       // Visual feedback
@@ -1407,7 +1418,8 @@ export class SettingsPanel {
       const geminiKeyInput = this.modalEl.querySelector('#gemini-key') as HTMLInputElement;
       const providers = keyVault.getAllConfiguredProviders();
       if (providers.length > 0) {
-        const activeProvider = providers[0];
+        const priority = store.getState().settings.aiProviderPriority || [];
+        const activeProvider = priority.find((p) => providers.includes(p)) || providers[0];
         const key = await keyVault.getKey(activeProvider);
         if (geminiKeyInput && key) {
           geminiKeyInput.value = key;

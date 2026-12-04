@@ -781,10 +781,23 @@ export class GeminiPanel {
     card.style.gap = '6px';
 
     const engMsg = document.createElement('div');
-    engMsg.style.fontSize = '12px';
-    engMsg.style.color = 'rgba(255,255,255,0.85)';
-    engMsg.textContent = friendly.friendlyEnglish;
+    engMsg.style.fontSize = '12.5px';
+    engMsg.style.color = 'rgba(255,255,255,0.9)';
+    engMsg.textContent = friendly.friendlyHindi || friendly.friendlyEnglish;
     card.appendChild(engMsg);
+
+    const lowerErr = `${friendly.friendlyEnglish} ${friendly.technicalDetails || ''}`.toLowerCase();
+    if (lowerErr.includes('key') || lowerErr.includes('401') || lowerErr.includes('403') || lowerErr.includes('provider')) {
+      const btnSettings = document.createElement('button');
+      btnSettings.className = 'header-btn';
+      btnSettings.style.cssText =
+        'align-self:flex-start; background:#f59e0b; color:#000; font-weight:700; padding:5px 12px; border-radius:6px; font-size:11.5px; margin-top:4px;';
+      btnSettings.textContent = '⚙️ सेटिंग्स में API Key जांचें';
+      btnSettings.onclick = () => {
+        window.dispatchEvent(new CustomEvent('toggle-settings'));
+      };
+      card.appendChild(btnSettings);
+    }
 
     // Technical details expander
     if (friendly.technicalDetails) {
