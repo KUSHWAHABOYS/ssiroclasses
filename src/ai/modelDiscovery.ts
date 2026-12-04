@@ -2,7 +2,7 @@
 import { ModelInfo } from './providers/types';
 import { PROVIDERS_REGISTRY } from './providers/registry';
 
-const CACHE_KEY = 'smart_studio_cached_models';
+const CACHE_KEY = 'smart_studio_cached_models_v2';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 interface CachedStore {

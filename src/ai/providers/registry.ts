@@ -42,7 +42,7 @@ const groqProvider = new OpenAICompatProvider({
   baseUrl: 'https://api.groq.com/openai/v1',
   expectedHost: 'api.groq.com',
   defaultModel: 'llama-3.3-70b-versatile',
-  defaultVisionModel: 'llama-3.2-11b-vision-preview'
+  defaultVisionModel: 'meta-llama/llama-4-scout-17b-16e-instruct'
 });
 
 const mistralProvider = new OpenAICompatProvider({

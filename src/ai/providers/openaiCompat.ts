@@ -87,7 +87,7 @@ export class OpenAICompatProvider implements AIProvider {
         continue;
       }
 
-      // Heuristic detection of vision support (including Grok-4 / Grok-2-vision)
+      // Heuristic detection of vision support (including Grok-4 / Grok-2-vision / Llama-4)
       const isVision =
         lower.includes('vision') ||
         lower.includes('vl') ||
@@ -97,6 +97,7 @@ export class OpenAICompatProvider implements AIProvider {
         lower.includes('claude-3') ||
         lower.includes('gemini') ||
         lower.includes('groq-vision') ||
+        lower.includes('llama-4') ||
         lower.includes('llava') ||
         (this.id === 'grok' && (lower.includes('grok-4') || lower.includes('vision')));
 
