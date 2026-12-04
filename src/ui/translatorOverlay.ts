@@ -115,7 +115,9 @@ export class TranslatorOverlayManager {
     } catch (err: any) {
       console.error('Translation failed:', err);
       const isMissingKey = err.message === 'NO_API_KEY' || err.code === 'NO_API_KEY';
-      const displayMsg = err?.friendly?.friendlyHindi || err?.message || 'अनुवाद में त्रुटि हुई।';
+      const baseMsg = err?.friendly?.friendlyHindi || err?.message || 'अनुवाद में त्रुटि हुई।';
+      const tech = err?.friendly?.technicalDetails;
+      const displayMsg = tech && !baseMsg.includes(tech.slice(0, 20)) ? `${baseMsg}\n\nविवरण: ${tech}` : baseMsg;
       translatorCardManager.showError(displayMsg, isMissingKey, rect.x + rect.width, rect.y);
     }
   }
@@ -146,7 +148,9 @@ export class TranslatorOverlayManager {
     } catch (err: any) {
       console.error('Full slide translation failed:', err);
       const isMissingKey = err.message === 'NO_API_KEY' || err.code === 'NO_API_KEY';
-      const displayMsg = err?.friendly?.friendlyHindi || err?.message || 'अनुवाद में त्रुटि हुई।';
+      const baseMsg = err?.friendly?.friendlyHindi || err?.message || 'अनुवाद में त्रुटि हुई।';
+      const tech = err?.friendly?.technicalDetails;
+      const displayMsg = tech && !baseMsg.includes(tech.slice(0, 20)) ? `${baseMsg}\n\nविवरण: ${tech}` : baseMsg;
       translatorCardManager.showError(displayMsg, isMissingKey, window.innerWidth / 2 - 290, 100);
     }
   }

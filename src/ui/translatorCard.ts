@@ -183,7 +183,7 @@ export class TranslatorCardManager {
                  <button class="header-btn" id="btnOpenSettingsFromTrans" style="background:#f59e0b; color:#000; font-weight:700; padding:9px 18px; border-radius:8px; border:none; cursor:pointer; font-size:13px; display:inline-flex; align-items:center; gap:8px; box-shadow:0 2px 6px rgba(245,158,11,0.3);">
                    <span>⚙️ सेटिंग्स में API Key जांचें (Open Settings)</span>
                  </button>`
-              : this.escapeHtml(errorMsg)
+              : this.escapeHtml(errorMsg).replace(/\n/g, '<br/>')
           }
         </div>
       </div>

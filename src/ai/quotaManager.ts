@@ -238,7 +238,19 @@ export class QuotaManager {
       }
     }
 
-    // 2. Invalid Key
+    // 2. Invalid Key / Billing / Credits
+    if (lower.includes('credit') || lower.includes('billing') || lower.includes('balance') || lower.includes('payment') || lower.includes('402')) {
+      const msg = 'आपके AI अकाउंट में क्रेडिट/बैलेंस समाप्त हो गया है या बिलिंग सक्रिय नहीं है। (No credits / billing inactive)';
+      return {
+        friendlyHindi: msg,
+        friendlyEnglish: 'Insufficient credits or billing inactive on your AI provider account.',
+        userMessage: msg,
+        technicalDetails: parsed.maskedDetails,
+        isQuota: false,
+        isDaily: false
+      };
+    }
+
     if (err?.code === 'invalid_key' || lower.includes('invalid_key') || lower.includes('unauthorized') || lower.includes('401') || lower.includes('403')) {
       const msg = 'API Key अमान्य या अनधिकृत है। कृपया सेटिंग्स → AI में अपनी सही कुंजी दर्ज करें।';
       return {
@@ -303,10 +315,11 @@ export class QuotaManager {
       };
     }
 
-    const defaultMsg = 'AI सहायक से संपर्क करने में त्रुटि हुई।';
+    const detailSnippet = parsed.maskedDetails ? ` (${parsed.maskedDetails.slice(0, 180)})` : '';
+    const defaultMsg = `AI सहायक से संपर्क करने में त्रुटि हुई।${detailSnippet}`;
     return {
       friendlyHindi: defaultMsg,
-      friendlyEnglish: 'An error occurred while contacting the AI assistant.',
+      friendlyEnglish: `An error occurred while contacting the AI assistant.${detailSnippet}`,
       userMessage: defaultMsg,
       technicalDetails: parsed.maskedDetails,
       isQuota: false,
