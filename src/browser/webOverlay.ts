@@ -46,12 +46,6 @@ export class WebOverlay {
             : `<iframe id="webIframe" class="web-frame hidden" src="about:blank" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals" style="width:100%;height:100%;border:none;"></iframe>`
         }
         <div id="webSearchResults" style="width:100%; height:100%; overflow-y:auto; padding:24px 32px; box-sizing:border-box; background:#0b1120; color:#f1f5f9; font-family:system-ui, -apple-system, sans-serif;">
-          <div style="max-width:860px; margin:0 auto;">
-            <h2 style="margin:0 0 8px 0; font-size:22px; color:#f8fafc;">🔍 Smart Classroom Search</h2>
-            <p style="margin:0 0 20px 0; color:#94a3b8; font-size:14px;">
-              ऊपर सर्च बॉक्स में कोई भी टॉपिक लिखें (जैसे: <em>हड़प्पा सभ्यता, अशोक के शिलालेख, Gupta Empire</em>) और Enter दबाएँ — तुरंत हिंदी व अंग्रेज़ी में जानकारी और Wikipedia परिणाम पाएँ।
-            </p>
-          </div>
         </div>
         <div id="webFallbackCard" class="web-fallback-card hidden">
           <h3>This website cannot be displayed directly inside this frame</h3>
@@ -67,6 +61,54 @@ export class WebOverlay {
     this.frameEl = this.overlayEl.querySelector('#webIframe') as any;
     this.fallbackEl = this.overlayEl.querySelector('#webFallbackCard') as HTMLElement;
     this.searchResultsEl = this.overlayEl.querySelector('#webSearchResults') as HTMLElement;
+    this.renderSearchHome();
+  }
+
+  private renderSearchHome(): void {
+    this.frameEl.classList.add('hidden');
+    this.fallbackEl.classList.add('hidden');
+    this.searchResultsEl.classList.remove('hidden');
+
+    this.searchResultsEl.innerHTML = `
+      <div style="max-width:680px; margin:6vh auto 0 auto; text-align:center;">
+        <div style="font-size:44px; font-weight:800; letter-spacing:-1px; margin-bottom:18px; user-select:none;">
+          <span style="color:#4285F4;">G</span><span style="color:#EA4335;">o</span><span style="color:#FBBC05;">o</span><span style="color:#4285F4;">g</span><span style="color:#34A853;">l</span><span style="color:#EA4335;">e</span>
+          <span style="font-size:16px; font-weight:600; color:#94a3b8; display:block; margin-top:4px;">Smart Classroom Live Search</span>
+        </div>
+        <div style="display:flex; gap:10px; background:#1e293b; padding:8px 12px; border-radius:9999px; border:1px solid rgba(255,255,255,0.16); box-shadow:0 8px 24px rgba(0,0,0,0.35);">
+          <input type="text" id="centerGoogleSearchInput" placeholder="यहाँ कुछ भी लिखकर खोजें (Search anything live)..." style="flex:1; background:transparent; border:none; outline:none; color:#f8fafc; font-size:16px; padding:6px 10px;" />
+          <button id="btnCenterGoogleSearch" class="header-btn" style="background:#f59e0b; color:#000; font-weight:700; padding:8px 20px; border-radius:9999px; border:none; cursor:pointer; font-size:14px;">🔍 Search</button>
+        </div>
+        <div style="margin-top:16px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+          <button id="btnDirectGoogleTab" class="header-btn" style="background:rgba(255,255,255,0.08); color:#cbd5e1; padding:7px 14px; border-radius:8px; font-size:12.5px; cursor:pointer;">
+            🌐 Google.com पर जाएँ (New Tab)
+          </button>
+        </div>
+        <p style="margin-top:16px; font-size:12.5px; color:#64748b; line-height:1.5;">
+          टिप: यहीं बॉक्स में कोई भी विषय लिखकर Search दबाएँ — तुरंत इसी स्क्रीन पर AI सारांश और Wikipedia परिणाम लाइव खुलेंगे।
+        </p>
+      </div>
+    `;
+
+    const centerInput = this.searchResultsEl.querySelector('#centerGoogleSearchInput') as HTMLInputElement | null;
+    const centerBtn = this.searchResultsEl.querySelector('#btnCenterGoogleSearch') as HTMLButtonElement | null;
+    const directTabBtn = this.searchResultsEl.querySelector('#btnDirectGoogleTab') as HTMLButtonElement | null;
+
+    const triggerCenterSearch = () => {
+      const q = centerInput?.value.trim() || '';
+      if (!q) return;
+      this.inputUrl.value = q;
+      this.navigate();
+    };
+
+    centerBtn?.addEventListener('click', triggerCenterSearch);
+    centerInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') triggerCenterSearch();
+    });
+    directTabBtn?.addEventListener('click', () => {
+      window.open('https://www.google.com', '_blank');
+    });
+    window.setTimeout(() => centerInput?.focus(), 40);
   }
 
   private bindEvents(): void {
@@ -111,10 +153,8 @@ export class WebOverlay {
 
   private navigate(): void {
     const raw = this.inputUrl.value.trim();
-    if (!raw) {
-      this.searchResultsEl.classList.remove('hidden');
-      this.frameEl.classList.add('hidden');
-      this.fallbackEl.classList.add('hidden');
+    if (!raw || raw.toLowerCase() === 'google' || raw.toLowerCase() === 'google.com' || raw.toLowerCase() === 'https://www.google.com' || raw.toLowerCase() === 'www.google.com') {
+      this.renderSearchHome();
       return;
     }
 
