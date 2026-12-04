@@ -152,32 +152,37 @@ export const PROVIDER_TIER_RANKINGS: Record<string, Partial<Record<ModelTier, st
   },
   grok: {
     economy: [
+      'grok-build-0.1',
       'grok-3-mini',
       'grok-3-mini-fast',
-      'grok-3-fast',
-      'grok-4-fast',
-      'grok-2-vision-1212',
-      'grok-2-latest'
+      'grok-4.20',
+      'grok-4.3',
+      'grok-4.5',
+      'grok-4.7',
+      'grok-2-vision-1212'
     ],
     flagship: [
+      'grok-4.7',
+      'grok-4.6',
+      'grok-4.5',
       'grok-4',
       'grok-3',
-      'grok-2-vision-1212',
-      'grok-2-vision-latest',
-      'grok-2-latest'
+      'grok-2-vision-1212'
     ],
     balanced: [
+      'grok-4.3',
+      'grok-4.20',
       'grok-3',
       'grok-3-mini',
-      'grok-4-fast',
-      'grok-2-vision-1212',
-      'grok-2-latest'
+      'grok-4.5',
+      'grok-2-vision-1212'
     ],
     fast: [
+      'grok-build-0.1',
       'grok-3-mini',
       'grok-3-fast',
-      'grok-4-fast',
-      'grok-beta'
+      'grok-4.20',
+      'grok-4-fast'
     ]
   },
   groq: {

@@ -747,8 +747,12 @@ export class SettingsPanel {
                     Auto-Detect Ready
                   </span>
                 </div>
-                <p style="font-size:12px; color:#d0c5b1; margin:6px 0 10px 0; line-height:1.4;">
-                  Paste any API key: <strong>Google Gemini</strong> (<code style="color:#ffd76a;">AIzaSy...</code>), <strong>xAI Grok</strong> (<code style="color:#ffd76a;">xai-...</code>), <strong>OpenRouter</strong> (<code style="color:#ffd76a;">sk-or-...</code>), <strong>Groq</strong> (<code style="color:#ffd76a;">gsk_...</code>), or <strong>OpenAI/Claude</strong>. The system automatically detects your provider and configures the optimal high-speed model without lag!
+                <p style="font-size:12px; color:#d0c5b1; margin:6px 0 10px 0; line-height:1.5;">
+                  <strong>100% फ्री API Key (बिना कार्ड के):</strong>
+                  <strong>Google Gemini</strong> (<code style="color:#ffd76a;">AIzaSy...</code> &bull; aistudio.google.com),
+                  <strong>Groq</strong> (<code style="color:#ffd76a;">gsk_...</code> &bull; console.groq.com), या
+                  <strong>OpenRouter</strong> (<code style="color:#ffd76a;">sk-or-...</code> &bull; openrouter.ai)।<br/>
+                  <span style="color:#fbbf24;">नोट: <strong>xAI Grok</strong> (<code style="color:#ffd76a;">xai-...</code>) केवल पेड क्रेडिट्स पर चलता है (xAI कोई फ्री API मॉडल नहीं देता)।</span>
                 </p>
                 <div class="stitch-input-wrap">
                   <span class="material-symbols-outlined stitch-icon">key</span>
