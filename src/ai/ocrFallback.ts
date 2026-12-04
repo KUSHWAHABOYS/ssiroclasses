@@ -60,7 +60,8 @@ Preserve the original language and meaning. Return ONLY the corrected text, noth
 
 Raw OCR text: "${rawText}"`;
 
-    const fixed = await aiRouter.run('text-fix', fixPrompt, {
+    const fixed = await aiRouter.run('text-fix', {
+      messages: [{ role: 'user', content: fixPrompt }],
       temperature: 0.0,
       maxTokens: 80
     });
