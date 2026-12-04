@@ -55,11 +55,11 @@ export class TranslatorService {
   }
 
   /**
-   * Translates an image snippet (English / Sanskrit / Pali) into high-quality Hindi
-   * Supports all configured providers (Gemini, Grok, OpenRouter, OpenAI, etc.)
-   * @param base64PngWithoutPrefix Base64 encoded PNG data (without data:image/png;base64,)
+   * Translates a selected slide region into high-quality Hindi.
+   * Uses Text-First translation whenever PDF text is available (works on all models including Groq free text models),
+   * and falls back to Vision AI for scanned images / photos.
    */
-  async translateImageRegion(base64PngWithoutPrefix: string): Promise<TranslationResult> {
+  async translateImageRegion(base64PngWithoutPrefix: string, extractedText?: string): Promise<TranslationResult> {
     const configured = keyVault.getAllConfiguredProviders();
     if (!keyVault.hasAnyKey() || configured.length === 0) {
       const err: any = new Error('NO_API_KEY');
@@ -68,10 +68,10 @@ export class TranslatorService {
     }
 
     const systemPrompt = `You are a distinguished scholar and master translator. The user is a teacher lecturing live on a digital smart board to Indian students.
-Examine the provided image (academic screenshot, book passage, Sanskrit shloka, or Pali sutta).
+Examine the provided academic passage (English, Hindi, Sanskrit shloka, Pali sutta, or technical text).
 
 Instructions:
-1. Provide a clear, natural, and fluent Hindi translation in "hindiTranslation".
+1. Provide a clear, natural, and fluent Hindi translation or explanation in "hindiTranslation".
 2. If there are technical, philosophical, or difficult terms, provide 1 to 4 of them in the "keyGlossary" array with brief Hindi meanings.
 3. Keep the response concise, high-speed, direct, and ready for immediate teaching.
 
@@ -82,9 +82,29 @@ Return ONLY a valid JSON object with this exact structure:
   "keyGlossary": [
     { "term": "term", "meaning": "Hindi explanation" }
   ],
-  "originalText": "string (transcribed source text)"
+  "originalText": "string (source text)"
 }`;
 
+    // 1. Text-First Path (Works 100% on Groq Llama 3.3/3.1, Gemini, OpenRouter, etc. with zero vision dependency!)
+    if (extractedText && extractedText.trim().length >= 3) {
+      const textRes = await aiRouter.run(
+        'chat',
+        {
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: `Text to translate/explain:\n"${extractedText.trim()}"` }
+          ],
+          temperature: 0.1,
+          maxTokens: 1024
+        },
+        { skipCache: true }
+      );
+      if (textRes && textRes.text) {
+        return this.parseResponse(textRes.text);
+      }
+    }
+
+    // 2. Vision Path (For pure scanned images / photos without PDF text layer)
     const dataUrl = `data:image/png;base64,${base64PngWithoutPrefix}`;
 
     try {
@@ -106,7 +126,7 @@ Return ONLY a valid JSON object with this exact structure:
         return this.parseResponse(res.text);
       }
     } catch (aiRouterErr: any) {
-      console.warn('aiRouter translation failed or not supported, checking direct Gemini fallback if key available:', aiRouterErr);
+      console.warn('aiRouter vision translation failed, checking direct Gemini fallback if key available:', aiRouterErr);
       const geminiKey = await keyVault.getKey('gemini');
       if (geminiKey) {
         return await this.translateWithDirectGemini(base64PngWithoutPrefix, geminiKey, systemPrompt);

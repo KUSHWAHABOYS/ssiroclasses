@@ -2,6 +2,7 @@ import { store } from '../state/store';
 import { layerManager } from '../core/layers';
 import { translatorService } from '../ai/translatorService';
 import { translatorCardManager } from './translatorCard';
+import { extractRegionTextFromCurrentSlide, extractDeckContext } from '../ai/pdfReader';
 
 export class TranslatorOverlayManager {
   private overlayEl: HTMLElement | null = null;
@@ -110,7 +111,8 @@ export class TranslatorOverlayManager {
 
     try {
       const base64Png = this.captureRegionAsBase64(rect);
-      const result = await translatorService.translateImageRegion(base64Png);
+      const regionText = await extractRegionTextFromCurrentSlide(rect);
+      const result = await translatorService.translateImageRegion(base64Png, regionText);
       translatorCardManager.showResult(result, rect.x + rect.width, rect.y);
     } catch (err: any) {
       console.error('Translation failed:', err);
@@ -143,7 +145,8 @@ export class TranslatorOverlayManager {
 
     try {
       const base64Png = this.captureRegionAsBase64(fullRect);
-      const result = await translatorService.translateImageRegion(base64Png);
+      const ctx = await extractDeckContext('current');
+      const result = await translatorService.translateImageRegion(base64Png, ctx?.text);
       translatorCardManager.showResult(result, window.innerWidth / 2 - 290, 100);
     } catch (err: any) {
       console.error('Full slide translation failed:', err);

@@ -1,5 +1,6 @@
 import { store, DeckPage } from '../state/store';
 import { layerManager } from '../core/layers';
+import { slideRenderer } from '../presenter/renderer';
 
 export interface ExtractedDeckContext {
   text: string;
@@ -150,4 +151,62 @@ export async function extractDeckContext(
     deckName: deck.name,
     isImageFallback: false
   };
+}
+
+/**
+ * Extracts PDF text items that fall inside a selected screen rectangle on the current slide.
+ * Enables instant Text-First translation on any text-based AI model (e.g. Groq Llama 3.3 / 3.1) without needing Vision.
+ */
+export async function extractRegionTextFromCurrentSlide(rect: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}): Promise<string> {
+  const state = store.getState();
+  const deck = state.currentDeck;
+  if (!deck || !deck.pages || deck.pages.length === 0) return '';
+
+  const currentIdx = Math.max(0, Math.min(deck.pages.length - 1, (state.currentPage || 1) - 1));
+  const page = deck.pages[currentIdx];
+  if (!page || page.sourceType !== 'pdf' || !page.renderData || typeof page.renderData.getTextContent !== 'function') {
+    return '';
+  }
+
+  try {
+    const metrics = slideRenderer.getCurrentMetrics();
+    const scaleX = metrics.destWidth / (page.width || 1);
+    const scaleY = metrics.destHeight / (page.height || 1);
+    const pad = 18;
+    const minX = rect.x - pad;
+    const maxX = rect.x + rect.width + pad;
+    const minY = rect.y - pad;
+    const maxY = rect.y + rect.height + pad;
+
+    const content = await page.renderData.getTextContent();
+    const matched: string[] = [];
+
+    for (const item of content?.items || []) {
+      const str = typeof item?.str === 'string' ? item.str : '';
+      if (!str.trim() || !Array.isArray(item.transform)) continue;
+
+      const pdfX = item.transform[4];
+      const pdfY = item.transform[5];
+      const itemW = (item.width || 0) * scaleX;
+
+      const screenX = metrics.destX + pdfX * scaleX;
+      const screenY = metrics.destY + (page.height - pdfY) * scaleY;
+
+      const overlapsX = screenX + Math.max(10, itemW) >= minX && screenX <= maxX;
+      const overlapsY = screenY >= minY && screenY <= maxY;
+
+      if (overlapsX && overlapsY) {
+        matched.push(str);
+      }
+    }
+
+    return matched.join(' ').replace(/\s+/g, ' ').trim();
+  } catch {
+    return '';
+  }
 }
