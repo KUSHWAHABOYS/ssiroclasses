@@ -794,7 +794,7 @@ export class GeminiPanel {
         'align-self:flex-start; background:#f59e0b; color:#000; font-weight:700; padding:5px 12px; border-radius:6px; font-size:11.5px; margin-top:4px;';
       btnSettings.textContent = '⚙️ सेटिंग्स में API Key जांचें';
       btnSettings.onclick = () => {
-        window.dispatchEvent(new CustomEvent('toggle-settings'));
+        window.dispatchEvent(new CustomEvent('toggle-settings', { detail: { tab: 'tab-gemini' } }));
       };
       card.appendChild(btnSettings);
     }

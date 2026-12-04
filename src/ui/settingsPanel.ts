@@ -32,7 +32,18 @@ export class SettingsPanel {
       }
     });
 
-    window.addEventListener('toggle-settings', () => {
+    window.addEventListener('toggle-settings', (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail?.tab) {
+        this.activeTab = detail.tab;
+        if (!store.getState().isSettingsOpen) {
+          this.open();
+          return;
+        }
+        this.render();
+        this.bindEvents();
+        return;
+      }
       this.toggle();
     });
   }
@@ -746,7 +757,13 @@ export class SettingsPanel {
                     <span class="material-symbols-outlined" id="keyVisIcon" style="font-size:20px;">visibility</span>
                   </button>
                 </div>
-                <div id="detectedProviderFeedback" style="margin-top:8px; font-size:12.5px; font-weight:600; display:none; align-items:center; gap:6px;"></div>
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:10px;">
+                  <div id="detectedProviderFeedback" style="font-size:12.5px; font-weight:600; display:none; align-items:center; gap:6px; flex:1;"></div>
+                  <button type="button" id="btnTestAndSaveAiKey" style="padding:8px 16px; border-radius:8px; background:linear-gradient(135deg, #f59e0b, #d97706); color:#000; font-weight:700; font-size:12.5px; border:none; cursor:pointer; white-space:nowrap;">
+                    ⚡ Save &amp; Test AI Key
+                  </button>
+                </div>
+                <div id="aiKeyTestResult" style="display:none; margin-top:8px; padding:10px 12px; border-radius:8px; font-size:12.5px; line-height:1.45;"></div>
               </div>
 
               <!-- AI Answer Depth -->
@@ -1316,6 +1333,65 @@ export class SettingsPanel {
           aiProviderPriority: [detected, ...curPriority.filter((p) => p !== detected)]
         });
         updateProviderBadge(keyVal);
+      }
+    });
+
+    const btnTestAi = this.modalEl.querySelector('#btnTestAndSaveAiKey') as HTMLButtonElement | null;
+    const testResultEl = this.modalEl.querySelector('#aiKeyTestResult') as HTMLElement | null;
+    btnTestAi?.addEventListener('click', async () => {
+      const keyVal = geminiKeyInput?.value.trim() || '';
+      if (!keyVal) {
+        if (testResultEl) {
+          testResultEl.style.display = 'block';
+          testResultEl.style.background = 'rgba(239,68,68,0.16)';
+          testResultEl.style.color = '#fca5a5';
+          testResultEl.textContent = 'कृपया पहले ऊपर बॉक्स में अपनी API Key पेस्ट करें।';
+        }
+        return;
+      }
+
+      const detected = detectProviderFromKeyShape(keyVal) || 'gemini';
+      const meta = PROVIDERS_REGISTRY[detected];
+      btnTestAi.disabled = true;
+      btnTestAi.textContent = '⏳ जाँच हो रही है...';
+      if (testResultEl) {
+        testResultEl.style.display = 'block';
+        testResultEl.style.background = 'rgba(56,189,248,0.12)';
+        testResultEl.style.color = '#7dd3fc';
+        testResultEl.textContent = `${meta?.name || detected} से कनेक्शन जाँचा जा रहा है...`;
+      }
+
+      try {
+        await keyVault.storeKey(detected, keyVal);
+        clearModelCache(detected);
+        const curPriority = store.getState().settings.aiProviderPriority || [];
+        store.updateSettings({
+          aiProviderPriority: [detected, ...curPriority.filter((p) => p !== detected)]
+        });
+        updateProviderBadge(keyVal);
+
+        const { aiRouter } = await import('../ai/aiRouter');
+        const res = await aiRouter.run(
+          'quick-answer',
+          'Reply with only the word OK.',
+          { provider: detected, skipCache: true }
+        );
+        if (testResultEl) {
+          testResultEl.style.background = 'rgba(34,197,94,0.18)';
+          testResultEl.style.color = '#4ade80';
+          testResultEl.innerHTML = `✅ <strong>सफल!</strong> ${res.provider} (${res.model}) पूरी तरह काम कर रहा है। अब आप अनुवाद और AI Assistant इस्तेमाल कर सकते हैं।`;
+        }
+      } catch (err: any) {
+        if (testResultEl) {
+          testResultEl.style.background = 'rgba(239,68,68,0.18)';
+          testResultEl.style.color = '#fca5a5';
+          const detail = err?.rawError?.message || err?.friendly?.technicalDetails || '';
+          const msg = err?.friendly?.friendlyHindi || err?.message || 'कनेक्शन विफल रहा।';
+          testResultEl.innerHTML = `❌ <strong>त्रुटि (${meta?.name || detected}):</strong> ${msg}${detail ? `<br/><small style="opacity:0.8;">${detail}</small>` : ''}`;
+        }
+      } finally {
+        btnTestAi.disabled = false;
+        btnTestAi.textContent = '⚡ Save & Test AI Key';
       }
     });
 

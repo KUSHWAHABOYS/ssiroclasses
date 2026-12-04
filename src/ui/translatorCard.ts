@@ -334,7 +334,7 @@ export class TranslatorCardManager {
         this.close();
       } else if (target.closest('#btnOpenSettingsFromTrans')) {
         this.close();
-        window.dispatchEvent(new CustomEvent('toggle-settings'));
+        window.dispatchEvent(new CustomEvent('toggle-settings', { detail: { tab: 'tab-gemini' } }));
       } else if (target.closest('#btnTransScaleUp')) {
         e.stopPropagation();
         this.fontScale = Math.min(2.5, Math.round((this.fontScale + 0.15) * 100) / 100);

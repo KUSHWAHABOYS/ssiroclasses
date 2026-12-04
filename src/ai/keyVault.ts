@@ -167,6 +167,14 @@ export class KeyVault {
       return new TextDecoder().decode(decrypted);
     } catch (err) {
       console.error(`Failed to decrypt API key for provider ${providerId}:`, err);
+      // Remove corrupted/unreadable key entry so UI accurately prompts for a fresh key
+      try {
+        const store = this.getMultiStore();
+        if (store[providerId]) {
+          delete store[providerId];
+          this.saveMultiStore(store);
+        }
+      } catch {}
       return null;
     }
   }
