@@ -4,6 +4,7 @@ All notable changes to "Smart Studio Presenter Pro" are documented in this file.
 
 ## [1.4.6]
 ### Added
+- Overlay has its own compact tool strip (hand, pen, marker, line, arrow, eraser, undo, clear, colours); ink is drawn above the map/timeline and removed again on close. Dock buttons now use SVG icons matching the toolbar.
 - ⏳/🗺️ dock buttons open the Timeline / Map as an overlay directly over the running presentation (slide blurred behind). Timeline: pan, zoom, draggable note cards. Map: pan/zoom (wheel, drag, pinch), tap a country to zoom+highlight, drag a rectangle to zoom to that area.
 - Board themes: ⏳ Timeline (काल-रेखा, neutral scales) and 🗺️ South Asia map (India POV outline, rivers, ~38 site pins).
 - "➕ डेक में स्लाइड" inserts the current template as a real slide in the open presentation (session-only).

@@ -673,8 +673,21 @@ export class Toolbar {
                 </svg>
               </button>
 
-              <button class="dock-btn-icon" id="btnOverlayTimeline" title="काल-रेखा (स्लाइड के ऊपर)" style="font-size:16px;">⏳</button>
-              <button class="dock-btn-icon" id="btnOverlayMap" title="भारत नक्शा (स्लाइड के ऊपर, ज़ूम)" style="font-size:16px;">🗺️</button>
+              <button class="dock-btn-icon" id="btnOverlayTimeline" title="काल-रेखा (स्लाइड के ऊपर)">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="2" y1="12" x2="22" y2="12"/>
+                  <line x1="6" y1="8" x2="6" y2="16"/>
+                  <line x1="12" y1="6" x2="12" y2="18"/>
+                  <line x1="18" y1="8" x2="18" y2="16"/>
+                </svg>
+              </button>
+              <button class="dock-btn-icon" id="btnOverlayMap" title="भारत नक्शा (स्लाइड के ऊपर, ज़ूम)">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+                  <line x1="9" y1="3" x2="9" y2="18"/>
+                  <line x1="15" y1="6" x2="15" y2="21"/>
+                </svg>
+              </button>
 
               <button class="dock-btn-icon" id="btnToolOpenDeck" title="Open PDF/PPT Deck (O)">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">

@@ -4,6 +4,8 @@
 // highlighted, and a dragged rectangle zooms to exactly that area. No network, nothing persisted.
 import { formatYear, niceStep, TIMELINE_SCALES, drawIndiaMap, MAP_HOME, fitView, countryBounds, countryAtPoint, makeViewProjection, type MapView } from './templates';
 import { MAP_COUNTRIES } from './data/southAsiaMap';
+import { store, type ActiveTool, type ShapeType } from '../state/store';
+import { annotationStore } from '../draw/annotationStore';
 
 export type OverlayKind = 'timeline' | 'indiamap';
 
@@ -16,6 +18,11 @@ const YPP_MAX = 60;
 
 export class ViewOverlay {
   private root: HTMLDivElement | null = null;
+  private ui!: HTMLDivElement;
+  private toolsEl!: HTMLDivElement;
+  private mode: 'hand' | 'draw' = 'hand';
+  private baseInk = 0;
+  private prevTool: ActiveTool | null = null;
   private canvas!: HTMLCanvasElement;
   private cardsEl!: HTMLDivElement;
   private titleEl!: HTMLDivElement;
@@ -51,9 +58,14 @@ export class ViewOverlay {
     if (!this.root) this.build();
     this.kind = kind;
     this.root!.classList.remove('hidden');
+    this.ui.classList.remove('hidden');
     this.root!.dataset.kind = kind;
-    this.canvas.style.cssText = kind === 'indiamap' ? '' : '';
     this.root!.classList.toggle('vo-map', kind === 'indiamap');
+    this.ui.classList.toggle('vo-map', kind === 'indiamap');
+    this.baseInk = annotationStore.getStrokes().length;
+    this.prevTool = store.getState().activeTool;
+    this.setMode('hand');
+    this.renderTools();
     this.renderBar();
     this.resize();
     if (kind === 'timeline') this.resetTimeline(false);
@@ -66,7 +78,13 @@ export class ViewOverlay {
 
   close(): void {
     if (!this.root) return;
+    // ink drawn on top of the overlay would otherwise stay on the slide: remove it again
+    let guard = 0;
+    while (annotationStore.getStrokes().length > this.baseInk && guard++ < 500) { if (!annotationStore.undo()) break; }
+    document.body.classList.remove('vo-hand', 'vo-draw');
+    if (this.prevTool) store.setState({ activeTool: this.prevTool });
     this.root.classList.add('hidden');
+    this.ui.classList.add('hidden');
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     window.removeEventListener('keydown', this.onKey, true);
@@ -87,17 +105,27 @@ export class ViewOverlay {
       <div class="vo-panel">
         <canvas class="vo-canvas"></canvas>
         <div class="vo-cards"></div>
-      </div>
+      </div>`;
+    // inside #zoomRoot (same stacking context as the slide/ink canvases) so z-order works: slide 10 < overlay 20 < ink 30
+    (document.getElementById('zoomRoot') ?? document.body).appendChild(r);
+    // controls live in their own layer ABOVE the ink canvas so they stay clickable while drawing
+    const ui = document.createElement('div');
+    ui.id = 'viewOverlayUi';
+    ui.className = 'vo-ui hidden';
+    ui.innerHTML = `
       <div class="vo-title"></div>
       <button class="vo-close" type="button" title="बंद करें (Esc)">✕</button>
+      <div class="vo-tools"></div>
       <div class="vo-bar"></div>`;
-    document.body.appendChild(r);
+    (document.getElementById('stage') ?? document.body).appendChild(ui);
+    this.ui = ui;
     this.root = r;
     this.canvas = r.querySelector('.vo-canvas') as HTMLCanvasElement;
     this.cardsEl = r.querySelector('.vo-cards') as HTMLDivElement;
-    this.titleEl = r.querySelector('.vo-title') as HTMLDivElement;
-    this.bar = r.querySelector('.vo-bar') as HTMLDivElement;
-    r.querySelector('.vo-close')!.addEventListener('click', () => this.close());
+    this.titleEl = ui.querySelector('.vo-title') as HTMLDivElement;
+    this.bar = ui.querySelector('.vo-bar') as HTMLDivElement;
+    this.toolsEl = ui.querySelector('.vo-tools') as HTMLDivElement;
+    ui.querySelector('.vo-close')!.addEventListener('click', () => this.close());
     this.canvas.addEventListener('pointerdown', this.onDown);
     this.canvas.addEventListener('pointermove', this.onMove);
     this.canvas.addEventListener('pointerup', this.onUp);
@@ -136,6 +164,54 @@ export class ViewOverlay {
     else if (a === 'card') this.addCard();
     else if (a === 'sites') { this.showSites = !this.showSites; this.renderBar(); this.markDirty(); }
     else if (a === 'select') { this.selectMode = !this.selectMode; this.renderBar(); }
+  }
+
+  // ---- drawing tools (compact set that drives the app's own ink engine) ----------------------
+  private setMode(m: 'hand' | 'draw'): void {
+    this.mode = m;
+    document.body.classList.toggle('vo-hand', m === 'hand');
+    document.body.classList.toggle('vo-draw', m === 'draw');
+    if (this.root) this.root.classList.toggle('vo-ink', m === 'draw');
+  }
+
+  private pickTool(id: string): void {
+    if (id === 'hand') { this.setMode('hand'); this.renderTools(); return; }
+    if (id === 'undo') { annotationStore.undo(); return; }
+    if (id === 'clear') { annotationStore.clearAll(); return; }
+    if (id.startsWith('color:')) { store.setState({ activeColor: id.slice(6) }); this.renderTools(); return; }
+    this.setMode('draw');
+    const map: Record<string, { tool: ActiveTool; shape?: ShapeType }> = {
+      pen: { tool: 'pen' }, marker: { tool: 'highlighter' }, line: { tool: 'shape', shape: 'line' },
+      arrow: { tool: 'arrow' }, eraser: { tool: 'eraser' }
+    };
+    const m = map[id];
+    if (m) store.setState(m.shape ? { activeTool: m.tool, activeShape: m.shape } : { activeTool: m.tool });
+    this.renderTools();
+  }
+
+  private renderTools(): void {
+    const st = store.getState();
+    const cur = this.mode === 'hand' ? 'hand'
+      : st.activeTool === 'pen' ? 'pen' : st.activeTool === 'highlighter' ? 'marker'
+      : st.activeTool === 'arrow' ? 'arrow' : st.activeTool === 'eraser' ? 'eraser'
+      : st.activeTool === 'shape' && st.activeShape === 'line' ? 'line' : '';
+    const svg = (d: string) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const T: [string, string, string][] = [
+      ['hand', 'हाथ: नक्शा/काल-रेखा खिसकाएँ और ज़ूम करें', svg('<path d="M18 11V6a2 2 0 0 0-4 0v1M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 0 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.4 16a2 2 0 0 1 3.2-2.4L8 15"/>')],
+      ['pen', 'पेन (हाथ से कर्व/लिखावट)', svg('<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>')],
+      ['marker', 'हाइलाइटर', svg('<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>')],
+      ['line', 'सीधी रेखा', svg('<line x1="5" y1="19" x2="19" y2="5"/>')],
+      ['arrow', 'तीर', svg('<line x1="5" y1="19" x2="19" y2="5"/><polyline points="9 5 19 5 19 15"/>')],
+      ['eraser', 'रबर', svg('<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/>')],
+      ['undo', 'पूर्ववत', svg('<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>')],
+      ['clear', 'सारी लिखावट मिटाएँ', svg('<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>')]
+    ];
+    const colors = ['#ef4444', '#facc15', '#22c55e', '#38bdf8', '#ffffff'];
+    this.toolsEl.innerHTML =
+      T.map(([id, t, ic]) => `<button type="button" class="vo-tool${id === cur ? ' active' : ''}" data-tool="${id}" title="${t}">${ic}</button>`).join('') +
+      '<span class="vo-sep"></span>' +
+      colors.map((c) => `<button type="button" class="vo-color${st.activeColor.toLowerCase() === c ? ' active' : ''}" data-tool="color:${c}" style="background:${c}" title="रंग"></button>`).join('');
+    this.toolsEl.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) => b.addEventListener('click', () => this.pickTool(b.dataset.tool!)));
   }
 
   // ---- sizing ---------------------------------------------------------------------------------
