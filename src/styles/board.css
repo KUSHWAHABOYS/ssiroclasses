@@ -1288,3 +1288,22 @@
 .board-tpl-btn.hidden { display: none; }
 .theme-pill { position: relative; display: inline-flex; align-items: center; justify-content: center; }
 .theme-pill-icon { font-size: 12px; line-height: 1; pointer-events: none; }
+
+/* ---- Timeline / Map overlay on top of the presentation ---- */
+.view-overlay { position: fixed; inset: 0; z-index: 45; background: rgba(6, 10, 20, 0.74); backdrop-filter: blur(18px) saturate(0.8); -webkit-backdrop-filter: blur(16px) saturate(0.8); }
+.view-overlay.hidden { display: none; }
+.vo-panel { position: absolute; inset: 0; }
+.view-overlay.vo-map .vo-panel { inset: 3.5vh 3vw 9vh; border-radius: 18px; overflow: hidden; border: 1px solid rgba(233, 194, 88, 0.4); box-shadow: 0 20px 70px rgba(0, 0, 0, 0.6); }
+.vo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.vo-canvas:active { cursor: grabbing; }
+.vo-cards { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vo-card { position: absolute; left: 0; top: 0; min-width: 150px; max-width: 260px; display: flex; align-items: flex-start; gap: 4px; padding: 6px 8px; border-radius: 12px; pointer-events: auto; background: rgba(30, 24, 8, 0.92); border: 1px solid #e9c258; color: #fff4d2; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); will-change: transform; }
+.vo-card-grip { cursor: grab; color: #e9c258; padding: 0 2px; user-select: none; touch-action: none; font-size: 16px; line-height: 1.3; }
+.vo-card-text { flex: 1; outline: none; font-size: 16px; line-height: 1.35; min-height: 1.35em; word-break: break-word; }
+.vo-card-text:empty::before { content: attr(data-ph); opacity: 0.45; }
+.vo-card-x { background: none; border: 0; color: #fca5a5; cursor: pointer; font-size: 18px; line-height: 1; padding: 0 2px; }
+.vo-title { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 18px; border-radius: 9999px; background: rgba(0, 0, 0, 0.45); color: #f4e8c8; font-size: 15px; font-weight: 600; pointer-events: none; white-space: nowrap; }
+.vo-close { position: absolute; top: 12px; right: 14px; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.3); color: #fff; font-size: 16px; }
+.vo-bar { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; padding: 8px 12px; border-radius: 9999px; background: rgba(15, 20, 35, 0.85); border: 1px solid rgba(245, 158, 11, 0.4); z-index: 2; }
+.vo-btn { min-height: 36px; min-width: 36px; padding: 0 14px; border-radius: 9999px; cursor: pointer; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.vo-btn:hover, .vo-btn.active { background: rgba(245, 158, 11, 0.35); }

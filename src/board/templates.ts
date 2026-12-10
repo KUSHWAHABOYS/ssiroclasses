@@ -183,6 +183,68 @@ export interface MapProjection {
   box: { x: number; y: number; w: number; h: number };
 }
 
+/** Zoom/pan state: centre (lon/lat) and a magnification relative to the whole-region fit (1 = everything). */
+export interface MapView { cx: number; cy: number; k: number; }
+export const MAP_HOME: MapView = { cx: (VIEW.lon0 + VIEW.lon1) / 2, cy: (VIEW.lat0 + VIEW.lat1) / 2, k: 1 };
+
+/** Pixel scale (px per degree of latitude) at k = 1 for a w x h surface. */
+export function mapBaseScale(w: number, h: number): number {
+  const spanX = (VIEW.lon1 - VIEW.lon0) * LAT_SCALE;
+  const spanY = VIEW.lat1 - VIEW.lat0;
+  const margin = h * 0.03;
+  return Math.min((w - 2 * margin) / spanX, (h - 2 * margin) / spanY);
+}
+
+/** Projection for an interactive zoomed view. Inverse helpers are provided for hit-testing. */
+export function makeViewProjection(w: number, h: number, view: MapView) {
+  const s = mapBaseScale(w, h) * view.k;
+  return {
+    s,
+    x: (lon: number) => w / 2 + (lon - view.cx) * LAT_SCALE * s,
+    y: (lat: number) => h / 2 + (view.cy - lat) * s,
+    lon: (px: number) => view.cx + (px - w / 2) / (LAT_SCALE * s),
+    lat: (py: number) => view.cy - (py - h / 2) / s
+  };
+}
+
+/** View that fits the given lon/lat box into w x h with a margin. */
+export function fitView(w: number, h: number, b: { lon0: number; lon1: number; lat0: number; lat1: number }, pad = 0.82): MapView {
+  const spanX = Math.max(0.2, (b.lon1 - b.lon0) * LAT_SCALE);
+  const spanY = Math.max(0.2, b.lat1 - b.lat0);
+  const k = Math.min((w * pad) / spanX, (h * pad) / spanY) / mapBaseScale(w, h);
+  return { cx: (b.lon0 + b.lon1) / 2, cy: (b.lat0 + b.lat1) / 2, k: Math.max(1, Math.min(60, k)) };
+}
+
+export function countryBounds(name: string): { lon0: number; lon1: number; lat0: number; lat1: number } | null {
+  const c = MAP_COUNTRIES.find((x) => x.name === name);
+  if (!c) return null;
+  let lon0 = 1e9, lon1 = -1e9, lat0 = 1e9, lat1 = -1e9;
+  // use the largest polygon so far-off islands (Andaman etc.) don't distort the fit
+  const big = [...c.polys].sort((a, b) => b.length - a.length)[0];
+  for (let i = 0; i < big.length; i += 2) {
+    lon0 = Math.min(lon0, big[i]); lon1 = Math.max(lon1, big[i]);
+    lat0 = Math.min(lat0, big[i + 1]); lat1 = Math.max(lat1, big[i + 1]);
+  }
+  return { lon0, lon1, lat0, lat1 };
+}
+
+function ringHas(ring: number[], lon: number, lat: number): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+    const xi = ring[i], yi = ring[i + 1], xj = ring[j], yj = ring[j + 1];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** English name of the country containing a lon/lat point, or null (sea / outside data). */
+export function countryAtPoint(lon: number, lat: number): string | null {
+  for (const c of MAP_COUNTRIES) for (const poly of c.polys) if (ringHas(poly, lon, lat)) return c.name;
+  return null;
+}
+
+export interface InteractiveMapOpts { view: MapView; highlight: string | null; }
+
 export function makeProjection(w: number, h: number): MapProjection {
   const spanX = (VIEW.lon1 - VIEW.lon0) * LAT_SCALE;
   const spanY = VIEW.lat1 - VIEW.lat0;
@@ -209,9 +271,15 @@ function tracePath(ctx: CanvasRenderingContext2D, flat: number[], proj: MapProje
   if (close) ctx.closePath();
 }
 
-export function drawIndiaMap(ctx: CanvasRenderingContext2D, w: number, h: number, opts: TemplateOptions): void {
-  const proj = makeProjection(w, h);
-  const fs = Math.max(11, Math.round(h / 62));
+export function drawIndiaMap(ctx: CanvasRenderingContext2D, w: number, h: number, opts: TemplateOptions, inter?: InteractiveMapOpts): void {
+  const vp = inter ? makeViewProjection(w, h, inter.view) : null;
+  const proj: MapProjection = vp
+    ? { x: vp.x, y: vp.y, box: { x: 0, y: 0, w, h } }
+    : makeProjection(w, h);
+  const fs0 = Math.max(11, Math.round(h / 62));
+  const zk = inter ? inter.view.k : 1;
+  const hl = inter?.highlight ?? null;
+  const fs = fs0 * Math.min(1.9, 1 + Math.log2(Math.max(1, zk)) * 0.18);
 
   ctx.save();
   // clip to the map window and paint the sea
@@ -221,16 +289,19 @@ export function drawIndiaMap(ctx: CanvasRenderingContext2D, w: number, h: number
   ctx.fillStyle = '#0c1d30';
   ctx.fillRect(proj.box.x, proj.box.y, proj.box.w, proj.box.h);
 
-  // graticule every 5 degrees
+  // graticule: every 5 degrees, finer when zoomed in
+  const gStep = zk > 12 ? 0.5 : zk > 5 ? 1 : zk > 2.2 ? 2 : 5;
   ctx.strokeStyle = 'rgba(255,255,255,0.05)';
   ctx.lineWidth = 1;
-  for (let lon = 60; lon <= 98; lon += 5) {
+  const gl0 = vp ? vp.lon(0) : 60, gl1 = vp ? vp.lon(w) : 98.5;
+  const ga0 = vp ? vp.lat(h) : 5, ga1 = vp ? vp.lat(0) : 38;
+  for (let lon = Math.ceil(gl0 / gStep) * gStep; lon <= gl1; lon += gStep) {
     ctx.beginPath();
     ctx.moveTo(proj.x(lon), proj.box.y);
     ctx.lineTo(proj.x(lon), proj.box.y + proj.box.h);
     ctx.stroke();
   }
-  for (let lat = 5; lat <= 38; lat += 5) {
+  for (let lat = Math.ceil(ga0 / gStep) * gStep; lat <= ga1; lat += gStep) {
     ctx.beginPath();
     ctx.moveTo(proj.box.x, proj.y(lat));
     ctx.lineTo(proj.box.x + proj.box.w, proj.y(lat));
@@ -242,11 +313,17 @@ export function drawIndiaMap(ctx: CanvasRenderingContext2D, w: number, h: number
   for (const c of ordered) {
     ctx.beginPath();
     for (const poly of c.polys) tracePath(ctx, poly, proj, true);
-    ctx.fillStyle = c.india ? '#3b3017' : '#18283b';
+    const isHl = hl === c.name;
+    const dim = hl !== null && !isHl;
+    ctx.fillStyle = isHl ? '#5a4a1c' : c.india ? '#3b3017' : '#18283b';
+    ctx.globalAlpha = dim ? 0.35 : 1;
     ctx.fill();
-    ctx.strokeStyle = c.india ? '#e9c258' : '#3b516b';
-    ctx.lineWidth = c.india ? Math.max(1.6, h / 450) : 1;
+    ctx.strokeStyle = isHl ? '#ffd45e' : c.india ? '#e9c258' : '#3b516b';
+    ctx.lineWidth = isHl ? Math.max(2.6, h / 300) : c.india ? Math.max(1.6, h / 450) : 1;
+    if (isHl) { ctx.shadowColor = 'rgba(255,212,94,0.75)'; ctx.shadowBlur = 22; }
     ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
   }
 
   // rivers
@@ -320,6 +397,7 @@ export function drawIndiaMap(ctx: CanvasRenderingContext2D, w: number, h: number
   }
   ctx.restore();
 
+  if (inter) return;
   // frame + title
   ctx.save();
   ctx.strokeStyle = 'rgba(233,194,88,0.35)';

@@ -673,6 +673,9 @@ export class Toolbar {
                 </svg>
               </button>
 
+              <button class="dock-btn-icon" id="btnOverlayTimeline" title="काल-रेखा (स्लाइड के ऊपर)" style="font-size:16px;">⏳</button>
+              <button class="dock-btn-icon" id="btnOverlayMap" title="भारत नक्शा (स्लाइड के ऊपर, ज़ूम)" style="font-size:16px;">🗺️</button>
+
               <button class="dock-btn-icon" id="btnToolOpenDeck" title="Open PDF/PPT Deck (O)">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -1996,6 +1999,15 @@ export class Toolbar {
     document.getElementById('btnBoard')?.addEventListener('click', () => {
       if (this.isDragging) return;
       window.dispatchEvent(new CustomEvent('toggle-board'));
+    });
+
+    document.getElementById('btnOverlayTimeline')?.addEventListener('click', () => {
+      if (this.isDragging) return;
+      window.dispatchEvent(new CustomEvent('toggle-view-overlay', { detail: { kind: 'timeline' } }));
+    });
+    document.getElementById('btnOverlayMap')?.addEventListener('click', () => {
+      if (this.isDragging) return;
+      window.dispatchEvent(new CustomEvent('toggle-view-overlay', { detail: { kind: 'indiamap' } }));
     });
 
     // Deck / Open File button

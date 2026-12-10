@@ -3,6 +3,7 @@ import { slideView } from './presenter/slideView';
 import { drawingEngine } from './draw/engine';
 import { toolbar } from './ui/toolbar';
 import { blackboardStudio } from './board/board';
+import { viewOverlay } from './board/viewOverlay';
 import { overlayManager } from './media/overlayManager';
 import { handwritingCoordinator } from './draw/handwriting';
 import { webOverlay } from './browser/webOverlay';
@@ -147,6 +148,7 @@ class SmartStudioApp {
     drawingEngine.init();
     toolbar.init();
     blackboardStudio.init();
+    window.addEventListener('toggle-view-overlay', (e) => viewOverlay.toggle((e as CustomEvent).detail.kind));
     overlayManager.init();
     handwritingCoordinator.init();
     webOverlay.init();
