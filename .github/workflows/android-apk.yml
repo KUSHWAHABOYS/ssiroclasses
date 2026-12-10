@@ -1,9 +1,7 @@
 name: Build Signed Android APK
 
 on:
-  push:
-    branches: [main, "release/**"]
-    tags: ["v*"]
+  # AUDIT: no longer builds on every push (web/PWA is the main product). Run manually when an APK is needed.
   workflow_dispatch: # Manual trigger from GitHub UI
 
 jobs:

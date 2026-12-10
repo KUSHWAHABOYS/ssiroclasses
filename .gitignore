@@ -18,3 +18,7 @@ android/keystore.properties
 *.pfx
 *.key
 secrets/
+
+# test output
+test-results/
+playwright-report/
