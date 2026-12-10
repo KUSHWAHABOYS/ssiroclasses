@@ -3,7 +3,7 @@ import { AppSettings, loadSettings, saveSettings } from './settings';
 // SSIRO-UPDATE: Register magnifier, zoom, and live AI translate lens tools
 export type ActiveTool = 'select' | 'pen' | 'highlighter' | 'eraser' | 'shape' | 'arrow' | 'text' | 'magnifier' | 'zoom' | 'translate';
 export type ShapeType = 'rect' | 'circle' | 'triangle' | 'line' | 'check' | 'cross';
-export type BoardThemeId = 'slate' | 'chalkboard' | 'chroma' | 'navy' | 'maths';
+export type BoardThemeId = 'slate' | 'chalkboard' | 'chroma' | 'navy' | 'maths' | 'timeline' | 'indiamap';
 
 export interface DeckPage {
   pageNumber: number;

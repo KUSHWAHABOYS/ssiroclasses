@@ -1,5 +1,6 @@
 import { BoardThemeId, store } from '../state/store';
 import { BOARD_THEMES, BoardThemeDef } from './themes';
+import { drawTemplate, renderTemplateCanvas, TIMELINE_SCALES, DEFAULT_TEMPLATE_OPTIONS, TemplateOptions } from './templates';
 import { layerManager } from '../core/layers';
 import { annotationStore, Stroke } from '../draw/annotationStore';
 import { slideRenderer } from '../presenter/renderer';
@@ -11,6 +12,7 @@ export class BlackboardStudio {
   private currentTheme: BoardThemeDef = BOARD_THEMES.slate;
   private boardPages: Stroke[][] = [[]];
   private currentPageIndex: number = 0;
+  private tplOptions: TemplateOptions = { ...DEFAULT_TEMPLATE_OPTIONS };
 
   init(): void {
     this.dockEl = document.getElementById('boardDock') as HTMLElement;
@@ -29,11 +31,17 @@ export class BlackboardStudio {
             <div class="theme-pill ${th.id === 'slate' ? 'active' : ''}" 
                  style="background-color: ${th.bgColor};" 
                  data-theme="${th.id}" 
-                 title="${th.name}">
+                 title="${th.name}">${th.icon ? `<span class="theme-pill-icon">${th.icon}</span>` : ''}
             </div>
           `
             )
             .join('')}
+        </div>
+        <!-- Template controls: shown only for Timeline / Map boards -->
+        <div class="board-tpl-controls" id="boardTplControls">
+          <button class="board-tpl-btn hidden" id="btnTplScale" type="button" title="काल-रेखा का पैमाना बदलें">⏳ <span id="tplScaleLabel"></span></button>
+          <button class="board-tpl-btn hidden" id="btnTplSites" type="button" title="ऐतिहासिक/पुरातात्विक स्थल दिखाएँ या छिपाएँ">📍 स्थल</button>
+          <button class="board-tpl-btn hidden" id="btnTplToDeck" type="button" title="इसे चल रहे डेक में अगली स्लाइड बनाकर जोड़ें">➕ डेक में स्लाइड</button>
         </div>
       </div>
 
@@ -71,6 +79,21 @@ export class BlackboardStudio {
         themePills.forEach((p) => p.classList.remove('active'));
         pill.classList.add('active');
       });
+    });
+
+    // Template controls (timeline scale / map sites / insert into deck)
+    document.getElementById('btnTplScale')?.addEventListener('click', () => {
+      this.tplOptions.timelineScale = (this.tplOptions.timelineScale + 1) % TIMELINE_SCALES.length;
+      this.renderBoardSurface();
+      this.updateTemplateControls();
+    });
+    document.getElementById('btnTplSites')?.addEventListener('click', () => {
+      this.tplOptions.showSites = !this.tplOptions.showSites;
+      this.renderBoardSurface();
+      this.updateTemplateControls();
+    });
+    document.getElementById('btnTplToDeck')?.addEventListener('click', () => {
+      void this.insertTemplateAsSlide();
     });
 
     // Multi-page navigation
@@ -135,6 +158,50 @@ export class BlackboardStudio {
     }
   }
 
+  private updateTemplateControls(): void {
+    const th = this.currentTheme;
+    const hasDeck = !!store.getState().currentDeck;
+    const scaleBtn = document.getElementById('btnTplScale');
+    const sitesBtn = document.getElementById('btnTplSites');
+    const deckBtn = document.getElementById('btnTplToDeck');
+    scaleBtn?.classList.toggle('hidden', th.template !== 'timeline');
+    sitesBtn?.classList.toggle('hidden', th.template !== 'indiamap');
+    deckBtn?.classList.toggle('hidden', !th.template || !hasDeck);
+    const label = document.getElementById('tplScaleLabel');
+    if (label) label.textContent = TIMELINE_SCALES[this.tplOptions.timelineScale].labelHi;
+    if (sitesBtn) sitesBtn.classList.toggle('tpl-off', !this.tplOptions.showSites);
+  }
+
+  /** Adds the current Timeline/Map as a real slide right after the current slide of the open deck. */
+  async insertTemplateAsSlide(): Promise<void> {
+    const state = store.getState();
+    const deck = state.currentDeck;
+    const th = this.currentTheme;
+    if (!deck || !th.template) return;
+
+    const canvas = renderTemplateCanvas(th.template, th.bgColor, this.tplOptions);
+    const insertAt = state.currentPage; // index just after the current slide
+    deck.pages.splice(insertAt, 0, {
+      pageNumber: 0,
+      width: canvas.width,
+      height: canvas.height,
+      title: th.template === 'timeline' ? 'काल-रेखा' : 'नक्शा',
+      sourceType: 'canvas',
+      renderData: canvas
+    });
+    deck.pages.forEach((p, i) => (p.pageNumber = i + 1));
+    deck.totalPages = deck.pages.length;
+    slideRenderer.clearCache();
+    store.setState({ currentDeck: { ...deck, pages: deck.pages }, totalPages: deck.totalPages });
+
+    this.closeBoard(true);
+    const { navigationController } = await import('../presenter/navigation');
+    await navigationController.goToPage(insertAt + 1, 'jump');
+    window.dispatchEvent(
+      new CustomEvent('app-toast', { detail: { message: `✅ स्लाइड ${insertAt + 1} जुड़ गई (इस सत्र के लिए)` } })
+    );
+  }
+
   toggleBoard(): void {
     if (store.getState().isBoardMode) {
       this.closeBoard();
@@ -149,9 +216,10 @@ export class BlackboardStudio {
     this.dockEl.classList.remove('hidden');
     this.renderBoardSurface();
     this.updatePageIndicator();
+    this.updateTemplateControls();
   }
 
-  closeBoard(): void {
+  closeBoard(skipSlideRender = false): void {
     // Save current board page strokes
     this.boardPages[this.currentPageIndex] = annotationStore.getStrokes();
 
@@ -163,6 +231,7 @@ export class BlackboardStudio {
     store.setState({ isBoardMode: false, appState: nextState });
 
     if (nextState === 'deck' && state.currentDeck) {
+      if (skipSlideRender) return; // caller will paint the target slide itself (avoids a stale async paint)
       const page = state.currentDeck.pages[state.currentPage - 1];
       if (page) {
         slideRenderer.renderSlide(page);
@@ -185,6 +254,7 @@ export class BlackboardStudio {
       }
     }
     this.renderBoardSurface();
+    this.updateTemplateControls();
   }
 
   renderBoardSurface(): void {
@@ -228,6 +298,11 @@ export class BlackboardStudio {
         ctx.lineTo(dims.width, y);
         ctx.stroke();
       }
+    }
+
+    // Timeline / India map template
+    if (th.template) {
+      drawTemplate(th.template, ctx, dims.width, dims.height, this.tplOptions);
     }
 
     ctx.restore();

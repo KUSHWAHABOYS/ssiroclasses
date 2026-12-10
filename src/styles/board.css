@@ -1275,3 +1275,16 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Timeline / Map template controls */
+.board-tpl-controls { display: flex; align-items: center; gap: 6px; margin-left: 10px; }
+.board-tpl-btn {
+  min-height: 28px; padding: 0 10px; border-radius: 9999px; cursor: pointer;
+  background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a; font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.board-tpl-btn:hover { background: rgba(245, 158, 11, 0.26); }
+.board-tpl-btn.tpl-off { opacity: 0.55; text-decoration: line-through; }
+.board-tpl-btn.hidden { display: none; }
+.theme-pill { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.theme-pill-icon { font-size: 12px; line-height: 1; pointer-events: none; }

@@ -8,6 +8,8 @@ export interface BoardThemeDef {
   isChroma: boolean;
   grid?: { size: number; alpha: number; color: string };
   texture?: 'chalk' | 'none';
+  template?: 'timeline' | 'indiamap';
+  icon?: string;
   safePalette: string[];
 }
 
@@ -57,6 +59,28 @@ export const BOARD_THEMES: Record<BoardThemeId, BoardThemeDef> = {
     isChroma: false,
     grid: { size: 40, alpha: 0.12, color: '#ffffff' },
     texture: 'none',
+    safePalette: ['#f59e0b', '#ffffff', '#38bdf8', '#10b981', '#ef4444', '#a855f7']
+  },
+  timeline: {
+    id: 'timeline',
+    name: 'Timeline (काल-रेखा)',
+    nameHi: 'काल-रेखा',
+    bgColor: '#0f1626',
+    isChroma: false,
+    texture: 'none',
+    template: 'timeline',
+    icon: '⏳',
+    safePalette: ['#f59e0b', '#ffffff', '#38bdf8', '#10b981', '#ef4444', '#a855f7']
+  },
+  indiamap: {
+    id: 'indiamap',
+    name: 'South Asia Map (नक्शा)',
+    nameHi: 'भारत / दक्षिण एशिया नक्शा',
+    bgColor: '#0a1524',
+    isChroma: false,
+    texture: 'none',
+    template: 'indiamap',
+    icon: '🗺️',
     safePalette: ['#f59e0b', '#ffffff', '#38bdf8', '#10b981', '#ef4444', '#a855f7']
   }
 };

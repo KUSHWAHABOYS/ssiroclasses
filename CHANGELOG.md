@@ -2,6 +2,11 @@
 
 All notable changes to "Smart Studio Presenter Pro" are documented in this file.
 
+## [1.4.6]
+### Added
+- Board themes: ⏳ Timeline (काल-रेखा, neutral scales) and 🗺️ South Asia map (India POV outline, rivers, ~38 site pins).
+- "➕ डेक में स्लाइड" inserts the current template as a real slide in the open presentation (session-only).
+
 ## [1.4.5] - 2026-12-10
 ### Security
 - Removed committed Android keystore, hardened dev proxy (SSRF), self-hosted fonts and PDF worker (no CDN), random CI key password.
