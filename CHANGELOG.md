@@ -2,6 +2,14 @@
 
 All notable changes to "Smart Studio Presenter Pro" are documented in this file.
 
+## [1.4.5] - 2026-12-10
+### Security
+- Removed committed Android keystore, hardened dev proxy (SSRF), self-hosted fonts and PDF worker (no CDN), random CI key password.
+### Added
+- Class Recorder (screen + mic -> local .webm) in Settings.
+### Fixed
+- Render quality "3x" now works; removed fake OBS/Maxhub/recording-vault status text; corrected version label; valid logo image.
+
 ## [1.4.2] — 2026-10-28 (Welcome Screen Cleanup & PWA Cache Update)
 
 ### 🧹 Welcome Screen Simplification & Connect Removal

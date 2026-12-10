@@ -143,7 +143,8 @@ export class SlideRenderer {
     const physicalTargetW = destW * dpr;
 
     // Supersampling multiplier: Ensure vector PDF rasterization targets physical display pixels (4K UHD)
-    let targetMultiplier = renderQuality === '2x' ? 1.0 : (dpr >= 2 ? 1.5 : 2.0);
+    // AUDIT-FIX: '3x' (Ultra Sharp) was ignored before; now it really renders at 3x (still capped by 8192px / 64MP limits below)
+    let targetMultiplier = renderQuality === '3x' ? 3.0 : renderQuality === '2x' ? 1.0 : (dpr >= 2 ? 1.5 : 2.0);
     const maxDimension = 8192;
     const maxSafeScale = Math.min(maxDimension / srcW, maxDimension / srcH, 6.0);
 

@@ -6,6 +6,9 @@ import { slideView } from '../presenter/slideView';
 import { DEFAULT_SETTINGS, AppSettings, generateSyncUrl } from '../state/settings';
 import { slideRenderer } from '../presenter/renderer';
 import { changeLogoModal } from './changeLogoModal';
+import { classRecorder, recorderSupport, recordingFileName, downloadBlob } from '../tools/classRecorder';
+
+const APP_VERSION = '1.4.5';
 
 export type SettingsTabId =
   | 'tab-general'
@@ -67,11 +70,11 @@ export class SettingsPanel {
                   Settings
                 </h1>
                 <span style="padding:3px 10px; border-radius:9999px; background:rgba(245,158,11,0.12); color:#fbbf24; border:1px solid rgba(245,158,11,0.28); font-size:12px; font-weight:600; letter-spacing:0.3px;">
-                  Smart Studio Pro v4.2 • 4K IFP Edition
+                  Smart Studio Pro v${APP_VERSION}
                 </span>
               </div>
               <p style="font-size:12.5px; color:#94a3b8; margin:2px 0 0 0;">
-                65"–86" Maxhub &amp; Studio Flat Panel Master Controller
+                डिजिटल बोर्ड, PC और स्मार्ट पैनल के लिए नियंत्रण केंद्र
               </p>
             </div>
           </div>
@@ -174,19 +177,10 @@ export class SettingsPanel {
 
             </nav>
 
-            <!-- Bottom Hardware Status Badge -->
-            <div style="margin-top:20px; padding:12px 14px; border-radius:16px; background:rgba(19,30,60,0.6); display:flex; flex-direction:column; gap:8px; border:1px solid rgba(255,255,255,0.06);">
-              <div style="display:flex; align-items:center; justify-content:space-between;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <span style="width:8px; height:8px; border-radius:50%; background:#e9c258; box-shadow:0 0 10px #e9c258;"></span>
-                  <span style="font-size:12px; font-weight:600; color:#dae2ff;">4K 60FPS IFP</span>
-                </div>
-                <span style="font-size:11px; color:#d0c5b1;">Calibrated</span>
-              </div>
-              <div style="width:100%; height:5px; border-radius:9999px; background:#293452; overflow:hidden;">
-                <div style="width:100%; height:100%; background:linear-gradient(90deg, #df8200 0%, #ffd76a 100%);"></div>
-              </div>
-              <span style="font-size:11px; color:rgba(208,197,177,0.85);">86" D-LED Touch Matrix • 0.8ms Latency</span>
+            <!-- Bottom Device Info (real values read from this device) -->
+            <div style="margin-top:20px; padding:12px 14px; border-radius:16px; background:rgba(19,30,60,0.6); display:flex; flex-direction:column; gap:6px; border:1px solid rgba(255,255,255,0.06);">
+              <span style="font-size:12px; font-weight:600; color:#dae2ff;">इस डिवाइस की स्क्रीन</span>
+              <span style="font-size:11px; color:rgba(208,197,177,0.85);">${Math.round(window.screen.width * (window.devicePixelRatio || 1))}×${Math.round(window.screen.height * (window.devicePixelRatio || 1))} px • टच पॉइंट: ${navigator.maxTouchPoints || 0}</span>
             </div>
           </aside>
 
@@ -365,32 +359,32 @@ export class SettingsPanel {
                 <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;">
                   <div class="render-card ${s.renderQuality === '3x' ? 'active' : ''}" data-quality="3x" style="padding:16px; border-radius:16px; background:${s.renderQuality === '3x' ? 'rgba(30,41,71,0.95)' : 'rgba(15,26,55,0.8)'}; border:2px solid ${s.renderQuality === '3x' ? '#ffd76a' : 'rgba(255,255,255,0.08)'}; cursor:pointer; display:flex; flex-direction:column; gap:6px;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <span style="font-size:14px; font-weight:700; color:#ffd76a;">Ultra 4K 60FPS</span>
+                      <span style="font-size:14px; font-weight:700; color:#ffd76a;">Ultra Sharp (3x)</span>
                       <span class="material-symbols-outlined" style="font-size:18px; color:${s.renderQuality === '3x' ? '#ffd76a' : '#d0c5b1'};">
                         ${s.renderQuality === '3x' ? 'radio_button_checked' : 'radio_button_unchecked'}
                       </span>
                     </div>
-                    <span style="font-size:12px; color:#d0c5b1;">3840×2160 UHD • Studio Direct GPU</span>
+                    <span style="font-size:12px; color:#d0c5b1;">अधिकतम स्पष्टता • मज़बूत PC चाहिए</span>
                   </div>
 
                   <div class="render-card ${s.renderQuality === '2x' ? 'active' : ''}" data-quality="2x" style="padding:16px; border-radius:16px; background:${s.renderQuality === '2x' ? 'rgba(30,41,71,0.95)' : 'rgba(15,26,55,0.8)'}; border:2px solid ${s.renderQuality === '2x' ? '#ffd76a' : 'rgba(255,255,255,0.08)'}; cursor:pointer; display:flex; flex-direction:column; gap:6px;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <span style="font-size:14px; font-weight:700; color:#dae2ff;">2K QHD 60FPS</span>
+                      <span style="font-size:14px; font-weight:700; color:#dae2ff;">Fast (हल्का)</span>
                       <span class="material-symbols-outlined" style="font-size:18px; color:${s.renderQuality === '2x' ? '#ffd76a' : '#d0c5b1'};">
                         ${s.renderQuality === '2x' ? 'radio_button_checked' : 'radio_button_unchecked'}
                       </span>
                     </div>
-                    <span style="font-size:12px; color:#d0c5b1;">2560×1440 • Balanced Overhead</span>
+                    <span style="font-size:12px; color:#d0c5b1;">कम मेमोरी • सबसे तेज़ पेज बदलना</span>
                   </div>
 
                   <div class="render-card ${s.renderQuality === 'auto' ? 'active' : ''}" data-quality="auto" style="padding:16px; border-radius:16px; background:${s.renderQuality === 'auto' ? 'rgba(30,41,71,0.95)' : 'rgba(15,26,55,0.8)'}; border:2px solid ${s.renderQuality === 'auto' ? '#ffd76a' : 'rgba(255,255,255,0.08)'}; cursor:pointer; display:flex; flex-direction:column; gap:6px;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <span style="font-size:14px; font-weight:700; color:#dae2ff;">1080p Studio Eco</span>
+                      <span style="font-size:14px; font-weight:700; color:#dae2ff;">Auto (सुझाया गया)</span>
                       <span class="material-symbols-outlined" style="font-size:18px; color:${s.renderQuality === 'auto' ? '#ffd76a' : '#d0c5b1'};">
                         ${s.renderQuality === 'auto' ? 'radio_button_checked' : 'radio_button_unchecked'}
                       </span>
                     </div>
-                    <span style="font-size:12px; color:#d0c5b1;">1920×1080 • Low Hardware Usage</span>
+                    <span style="font-size:12px; color:#d0c5b1;">स्क्रीन के हिसाब से तीखा और संतुलित</span>
                   </div>
                 </div>
               </div>
@@ -809,27 +803,30 @@ export class SettingsPanel {
             <section class="settings-panel ${this.activeTab === 'tab-obs' ? '' : 'hidden'}" id="tab-obs">
               <div>
                 <h2 style="font-size:22px; font-weight:700; color:#fff7eb; margin:0;">
-                  Broadcast Hub &amp; OBS Link
+                  Broadcast Hub &amp; Recorder
                 </h2>
                 <p style="font-size:13.5px; color:#d0c5b1; margin:4px 0 0 0;">
-                  OBS Studio WebSocket, NDI 5 output, and local 4K recording vault.
+                  स्ट्रीम फ़्रेम सेटिंग, क्लास रिकॉर्डिंग और OBS/StreamYard के लिए गाइड।
                 </p>
               </div>
 
-              <!-- OBS WebSocket Link -->
-              <div class="stitch-card row-card">
-                <div style="display:flex; align-items:center; gap:16px;">
-                  <div style="width:48px; height:48px; border-radius:14px; background:rgba(223,130,0,0.2); display:flex; align-items:center; justify-content:center; color:#ffb873;">
-                    <span class="material-symbols-outlined" style="font-size:26px;">hub</span>
+              <!-- Class Recorder (real, local, free) -->
+              <div class="stitch-card" id="classRecorderCard">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+                  <div style="display:flex; flex-direction:column; gap:4px;">
+                    <span style="font-size:15px; font-weight:600; color:#fff7eb;">🔴 क्लास रिकॉर्डर (Class Recorder)</span>
+                    <span style="font-size:12.5px; color:#d0c5b1;" id="recHint">स्क्रीन + माइक रिकॉर्ड करके .webm फ़ाइल आपके डिवाइस में सेव होगी। कुछ भी अपलोड नहीं होता।</span>
                   </div>
-                  <div style="display:flex; flex-direction:column;">
-                    <span style="font-size:15px; font-weight:600; color:#fff7eb;">OBS WebSocket 5.0 Link</span>
-                    <span style="font-size:12.5px; color:#d0c5b1;">ws://127.0.0.1:4455 • Low Latency Direct Trigger</span>
+                  <div style="display:flex; align-items:center; gap:12px;">
+                    <span id="recTimer" style="font-variant-numeric:tabular-nums; color:#ffd76a; font-weight:700; min-width:56px; text-align:right;">00:00</span>
+                    <button type="button" id="btnRecToggle" style="min-height:46px; padding:0 20px; border-radius:12px; background:rgba(239,68,68,0.18); border:1px solid rgba(239,68,68,0.5); color:#fecaca; font-size:13px; font-weight:700; cursor:pointer;">
+                      ● रिकॉर्डिंग शुरू करें
+                    </button>
                   </div>
                 </div>
-                <span style="padding:6px 14px; border-radius:9999px; background:rgba(223,130,0,0.25); color:#ffd76a; font-size:12px; font-weight:700;">
-                  Linked
-                </span>
+                <label style="display:flex; align-items:center; gap:8px; margin-top:10px; color:#d0c5b1; font-size:12.5px;">
+                  <input type="checkbox" id="recWithMic" checked /> माइक की आवाज़ भी रिकॉर्ड करें
+                </label>
               </div>
 
               <!-- Stream Frame Lock -->
@@ -878,19 +875,7 @@ export class SettingsPanel {
                 </button>
               </div>
 
-              <!-- Recording Storage Vault -->
-              <div class="stitch-card">
-                <span style="font-size:14.5px; font-weight:600; color:#fff7eb;">Recording Storage Vault</span>
-                <div style="display:flex; align-items:center; gap:12px;">
-                  <div style="flex:1; min-height:50px; padding:0 16px; border-radius:12px; background:#020c29; display:flex; align-items:center; color:#dae2ff; font-size:13.5px; border:1px solid rgba(255,255,255,0.08);">
-                    D:\\SmartStudio_Recordings\\2026_Lectures
-                  </div>
-                  <button type="button" class="stitch-btn-cancel" style="min-height:50px; padding:0 22px;">
-                    Browse
-                  </button>
-                </div>
-              </div>
-            </section>
+              </section>
 
           </main>
         </div>
@@ -899,7 +884,7 @@ export class SettingsPanel {
         <footer class="stitch-footer">
           <div style="display:flex; align-items:center; gap:12px;">
             <span class="material-symbols-outlined" style="color:#e9c258; font-size:22px;">touch_app</span>
-            <span style="font-size:13px; color:#d0c5b1;">Maxhub Touch Driver: v8.4.1 Active (20 Touch Points)</span>
+            <span style="font-size:13px; color:#d0c5b1;">इस डिवाइस पर टच पॉइंट: ${navigator.maxTouchPoints || 0}</span>
           </div>
 
           <div style="display:flex; align-items:center; gap:14px;">
@@ -918,6 +903,71 @@ export class SettingsPanel {
 
     this.loadStorageStatsAsync();
     this.loadExistingKeyAsync();
+  }
+
+
+  private bindClassRecorder(): void {
+    const btn = this.modalEl.querySelector<HTMLButtonElement>('#btnRecToggle');
+    const timer = this.modalEl.querySelector<HTMLElement>('#recTimer');
+    const hint = this.modalEl.querySelector<HTMLElement>('#recHint');
+    const micBox = this.modalEl.querySelector<HTMLInputElement>('#recWithMic');
+    if (!btn || !timer) return;
+
+    const support = recorderSupport();
+    if (!support.supported) {
+      btn.disabled = true;
+      btn.style.opacity = '0.5';
+      if (hint) hint.textContent = support.reason || '';
+      return;
+    }
+
+    const toast = (message: string) =>
+      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message } }));
+    const fmt = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    let tick: number | undefined;
+
+    const paint = () => {
+      const rec = classRecorder.state === 'recording';
+      btn.textContent = rec ? '■ रिकॉर्डिंग रोकें और सेव करें' : '● रिकॉर्डिंग शुरू करें';
+      if (rec) {
+        timer.textContent = fmt(classRecorder.elapsedSeconds);
+        if (tick === undefined) tick = window.setInterval(() => (timer.textContent = fmt(classRecorder.elapsedSeconds)), 500);
+      } else if (tick !== undefined) {
+        window.clearInterval(tick);
+        tick = undefined;
+        timer.textContent = '00:00';
+      }
+    };
+    paint();
+
+    classRecorder.onAutoStop = (blob) => {
+      if (blob) {
+        downloadBlob(blob, recordingFileName());
+        toast('रिकॉर्डिंग सेव हो गई (Downloads फ़ोल्डर)');
+      }
+      paint();
+    };
+
+    btn.addEventListener('click', async () => {
+      try {
+        if (classRecorder.state === 'recording') {
+          const blob = await classRecorder.stop();
+          paint();
+          if (blob) {
+            downloadBlob(blob, recordingFileName());
+            toast('रिकॉर्डिंग सेव हो गई (Downloads फ़ोल्डर)');
+          } else {
+            toast('कुछ रिकॉर्ड नहीं हुआ');
+          }
+        } else {
+          await classRecorder.start(!!micBox?.checked);
+          paint();
+        }
+      } catch (err: any) {
+        paint();
+        toast(err?.name === 'NotAllowedError' ? 'रिकॉर्डिंग की अनुमति नहीं मिली' : `रिकॉर्डिंग शुरू नहीं हो सकी: ${err?.message || err}`);
+      }
+    });
   }
 
   private bindEvents(): void {
@@ -1443,6 +1493,9 @@ export class SettingsPanel {
         if (remainder) store.updateSettings({ streamRemainderMode: remainder });
       });
     });
+
+    // 26b. Class Recorder (real MediaRecorder, local only)
+    this.bindClassRecorder();
 
     // 27. Streaming Help Guide
     this.modalEl.querySelector('#btnOpenStreamingHelp')?.addEventListener('click', () => {

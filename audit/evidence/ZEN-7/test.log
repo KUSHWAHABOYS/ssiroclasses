@@ -1,6 +1,6 @@
 PASS: Layout report generated accurately:
 === SMART STUDIO 4K LAYOUT REPORT ===
-• Timestamp: 2026-10-28T11:45:11.455Z
+• Timestamp: 2026-12-10T08:38:43.536Z
 • Viewport: 1280 × 720 px
 • Device Pixel Ratio (DPR): 1
 • Physical Canvas Resolution: 1280 × 720 px
@@ -8,7 +8,7 @@ PASS: Layout report generated accurately:
 • Fullscreen Active: NO
 • Stage Rect: 1280 × 720 px (left: 0, top: 0)
 • Stage Gutters / Padding: 0 px (100% full-frame fit)
-• Fit Mode: FIT
+• Fit Mode: FILL
 • Slide Rendered Area: 1280 × 720 px
 • Slide Offset: X=0 px, Y=0 px
 • Dominant Remainder Color: rgb(30, 41, 59)
