@@ -73,12 +73,14 @@ jobs:
             printf "storeFile=../smart-studio-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" \
               "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/keystore.properties
           else
-            echo "Generating automated signing keystore for build..."
+            echo "No secret keystore configured: generating a throw-away key with a random password (test build only)..."
+            RAND_PASS="$(openssl rand -hex 16)"
+            echo "::add-mask::$RAND_PASS"
             keytool -genkey -v -keystore android/smart-studio-release.jks -alias studio \
               -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass smartstudio123 -keypass smartstudio123 \
+              -storepass "$RAND_PASS" -keypass "$RAND_PASS" \
               -dname "CN=SmartStudio, OU=Education, O=SmartStudio, L=City, ST=State, C=IN"
-            printf "storeFile=../smart-studio-release.jks\nstorePassword=smartstudio123\nkeyAlias=studio\nkeyPassword=smartstudio123\n" > android/keystore.properties
+            printf "storeFile=../smart-studio-release.jks\nstorePassword=%s\nkeyAlias=studio\nkeyPassword=%s\n" "$RAND_PASS" "$RAND_PASS" > android/keystore.properties
           fi
 
       # ── 10. Ensure Gradle Wrapper exists & is executable ───────────────────

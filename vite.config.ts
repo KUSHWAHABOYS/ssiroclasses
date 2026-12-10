@@ -1,10 +1,45 @@
 import { defineConfig, Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { lookup } from 'node:dns/promises';
+import net from 'node:net';
+
+// AUDIT-FIX (SSRF): the in-app browser proxy must never reach private/internal addresses
+// and must only serve the owner's own devices (loopback / home LAN).
+function isPrivateIp(ip: string): boolean {
+  if (net.isIPv6(ip)) {
+    const v = ip.toLowerCase();
+    if (v.startsWith('::ffff:')) return isPrivateIp(v.slice(7));
+    return v === '::1' || v === '::' || v.startsWith('fc') || v.startsWith('fd') || v.startsWith('fe80');
+  }
+  const [a, b] = ip.split('.').map(Number);
+  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+}
+async function isSafePublicTarget(target: string): Promise<boolean> {
+  try {
+    const u = new URL(target);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    const host = u.hostname.replace(/^\[|\]$/g, '');
+    if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return false;
+    if (net.isIP(host)) return !isPrivateIp(host);
+    const addrs = await lookup(host, { all: true });
+    return addrs.length > 0 && addrs.every((a) => !isPrivateIp(a.address));
+  } catch {
+    return false;
+  }
+}
 
 function inAppBrowserProxyPlugin(): Plugin {
   const proxyHandler = async (req: any, res: any, next: any) => {
     if (!req.url || !req.url.startsWith('/api/proxy')) {
       return next();
+    }
+
+    // Only the owner's own machine / home network may use this proxy
+    const client = String(req.socket?.remoteAddress || '');
+    if (!isPrivateIp(client.replace(/^::ffff:/, '')) && client !== '::1') {
+      res.statusCode = 403;
+      return res.end('Forbidden');
     }
 
     try {
@@ -27,14 +62,27 @@ function inAppBrowserProxyPlugin(): Plugin {
         target += (target.includes('?') ? '&' : '?') + 'igu=1';
       }
 
+      if (!(await isSafePublicTarget(target))) {
+        res.statusCode = 403;
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        return res.end('Blocked: private/internal address');
+      }
+
       const upstream = await fetch(target, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
           'Accept': req.headers['accept'] || 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
           'Accept-Language': 'hi,en-US,en;q=0.9'
         },
-        redirect: 'follow'
+        redirect: 'manual'
       });
+      // follow redirects manually so every hop is re-checked
+      if (upstream.status >= 300 && upstream.status < 400 && upstream.headers.get('location')) {
+        const next = new URL(upstream.headers.get('location')!, target).href;
+        res.statusCode = 302;
+        res.setHeader('Location', '/api/proxy?url=' + encodeURIComponent(next));
+        return res.end();
+      }
 
       const contentType = upstream.headers.get('content-type') || 'text/html';
       res.statusCode = upstream.status;
@@ -138,12 +186,13 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // Bump service worker cache version to v1.4.4
-        cacheId: 'ssiro-smart-studio-v1.4.4',
+        // Bump service worker cache version to v1.4.5
+        cacheId: 'ssiro-smart-studio-v1.4.5',
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,wasm}']
+        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2,wasm,bcmap}'],
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024
       }
     })
   ],

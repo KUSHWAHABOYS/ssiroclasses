@@ -5,3 +5,16 @@ android/build/
 android/app/build/
 *.zip
 .DS_Store
+
+# --- SECRETS: never commit (AUDIT 2026-12) ---
+*.jks
+*.keystore
+keystore.properties
+android/keystore.properties
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+*.key
+secrets/

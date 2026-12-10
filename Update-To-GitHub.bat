@@ -20,6 +20,16 @@ echo.
 echo [2/3] बदलाव गिट में जोड़े जा रहे हैं...
 git add .
 
+REM --- SECURITY GUARD: block secrets from ever reaching GitHub ---
+git diff --cached --name-only | findstr /i /r "\.jks$ \.keystore$ \.pem$ \.p12$ \.pfx$ \.key$ \.env keystore\.properties" >nul
+if %errorlevel% equ 0 (
+    echo.
+    echo [BLOCKED] गुप्त फ़ाइल ^(key/.env/keystore^) मिली - अपलोड रोक दिया गया।
+    git reset -q
+    pause
+    exit /b 1
+)
+
 set /p COMMIT_MSG="बदलाव का विवरण लिखें (या सिर्फ Enter दबाएँ): "
 if "%COMMIT_MSG%"=="" set COMMIT_MSG="Update: %date% %time%"
 

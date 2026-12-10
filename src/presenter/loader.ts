@@ -1,7 +1,10 @@
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { DeckInfo, DeckPage } from '../state/store';
 
-const CDN_WORKER_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+// AUDIT-FIX: worker + cmaps are now bundled locally (public/) - no CDN, works offline
+const LOCAL_BASE = typeof document !== 'undefined' ? document.baseURI : self.location.href;
+const CDN_WORKER_URL = new URL('pdf.worker.min.mjs', LOCAL_BASE).href;
+const LOCAL_CMAP_URL = new URL('cmaps/', LOCAL_BASE).href;
 
 // Configure robust CDN worker URL
 try {
@@ -56,7 +59,7 @@ export class DeckLoader {
     try {
       const loadingTask = (pdfjsLib as any).getDocument({
         data: uint8,
-        cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/cmaps/',
+        cMapUrl: LOCAL_CMAP_URL,
         cMapPacked: true,
       });
       pdfDoc = await loadingTask.promise;
