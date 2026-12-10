@@ -1279,11 +1279,11 @@
 /* Timeline / Map template controls */
 .board-tpl-controls { display: flex; align-items: center; gap: 6px; margin-left: 10px; }
 .board-tpl-btn {
-  min-height: 28px; padding: 0 10px; border-radius: 9999px; cursor: pointer;
-  background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);
-  color: #fde68a; font-size: 12px; font-weight: 600; white-space: nowrap;
+  min-height: 30px; padding: 0 11px; border-radius: 10px; cursor: pointer; transition: all 140ms ease;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1; font-size: 12px; font-weight: 600; white-space: nowrap; font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
 }
-.board-tpl-btn:hover { background: rgba(245, 158, 11, 0.26); }
+.board-tpl-btn:hover { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.5); color: #fbbf24; }
 .board-tpl-btn.tpl-off { opacity: 0.55; text-decoration: line-through; }
 .board-tpl-btn.hidden { display: none; }
 .theme-pill { position: relative; display: inline-flex; align-items: center; justify-content: center; }
@@ -1293,7 +1293,7 @@
 .view-overlay { position: absolute; inset: 0; z-index: 20; background: rgba(6, 10, 20, 0.74); backdrop-filter: blur(18px) saturate(0.8); -webkit-backdrop-filter: blur(16px) saturate(0.8); }
 .view-overlay.hidden { display: none; }
 .vo-panel { position: absolute; inset: 0; }
-.view-overlay.vo-map .vo-panel { inset: 3.5vh 3vw 17vh; border-radius: 18px; overflow: hidden; border: 1px solid rgba(233, 194, 88, 0.4); box-shadow: 0 20px 70px rgba(0, 0, 0, 0.6); }
+.view-overlay.vo-map .vo-panel { inset: 3.5vh 3vw 15vh; border-radius: 18px; overflow: hidden; border: 1px solid rgba(233, 194, 88, 0.4); box-shadow: 0 20px 70px rgba(0, 0, 0, 0.6); }
 .vo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .vo-canvas:active { cursor: grabbing; }
 .vo-cards { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -1305,19 +1305,18 @@
 .vo-ui { position: absolute; inset: 0; z-index: 46; pointer-events: none; }
 .vo-ui.hidden { display: none; }
 .vo-ui > * { pointer-events: auto; }
-.vo-ui .vo-title { pointer-events: none; }
-.vo-tools { position: absolute; left: 50%; transform: translateX(-50%); bottom: 72px; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 9999px; background: rgba(15, 20, 35, 0.88); border: 1px solid rgba(245, 158, 11, 0.4); }
-.vo-tool { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; background: transparent; border: 1px solid transparent; color: #fde68a; }
-.vo-tool:hover { background: rgba(245, 158, 11, 0.18); }
-.vo-tool.active { background: rgba(245, 158, 11, 0.4); border-color: #f59e0b; }
-.vo-sep { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.2); margin: 0 4px; }
-.vo-color { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid rgba(255, 255, 255, 0.35); }
-.vo-color.active { border-color: #fff; transform: scale(1.18); }
-/* hand mode: let the overlay receive gestures; draw mode: ink canvas receives them */
+.vo-ui /* hand mode: let the overlay receive gestures; draw mode: ink canvas receives them */
 body.vo-hand #annotationCanvas { pointer-events: none !important; }
 .view-overlay.vo-ink .vo-canvas, .view-overlay.vo-ink .vo-card { pointer-events: none; }
-.vo-title { position: absolute; top: 14px; right: 70px; padding: 6px 18px; border-radius: 9999px; background: rgba(0, 0, 0, 0.45); color: #f4e8c8; font-size: 15px; font-weight: 600; pointer-events: none; white-space: nowrap; }
-.vo-close { position: absolute; top: 12px; right: 14px; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.3); color: #fff; font-size: 16px; }
-.vo-bar { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; padding: 8px 12px; border-radius: 9999px; background: rgba(15, 20, 35, 0.85); border: 1px solid rgba(245, 158, 11, 0.4); z-index: 2; }
-.vo-btn { min-height: 36px; min-width: 36px; padding: 0 14px; border-radius: 9999px; cursor: pointer; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.vo-btn:hover, .vo-btn.active { background: rgba(245, 158, 11, 0.35); }
+
+/* Overlay controls share the main toolbar's look (.studio-master-dock + .dock-btn from toolbar.css) */
+.vo-tools { position: absolute; left: 50%; transform: translateX(-50%); bottom: 16px; }
+.vo-tools .island-sep { height: 26px; margin: 0 4px; }
+.vo-tools .dock-btn.vo-on { color: #fbbf24; }
+.vo-color { width: 20px; height: 20px; min-width: 20px; border-radius: 9999px; cursor: pointer; padding: 0; border: 2px solid rgba(255, 255, 255, 0.22); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); transition: transform 140ms ease, border-color 140ms ease; }
+.vo-color:hover { transform: scale(1.12); }
+.vo-color.active { border-color: #fff; transform: scale(1.2); box-shadow: 0 0 10px rgba(255, 255, 255, 0.35); }
+.vo-close { position: absolute; top: 12px; right: 14px; width: 40px; height: 40px; border-radius: 12px; cursor: pointer; display: grid; place-items: center; background: rgba(11, 15, 24, 0.88); border: 1px solid rgba(255, 255, 255, 0.1); color: #94a3b8; font-size: 15px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.12); backdrop-filter: blur(20px); transition: all 140ms ease; }
+.vo-close:hover { color: #fff; background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.5); }
+.vo-title { position: absolute; top: 14px; right: 66px; height: 34px; display: flex; align-items: center; padding: 0 14px; border-radius: 12px; background: rgba(11, 15, 24, 0.88); border: 1px solid rgba(255, 255, 255, 0.1); color: #e2e8f0; font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap; backdrop-filter: blur(20px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); }
+@media (max-width: 900px) { .vo-tools { max-width: calc(100vw - 16px); } }

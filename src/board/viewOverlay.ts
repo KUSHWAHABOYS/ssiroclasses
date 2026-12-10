@@ -26,7 +26,6 @@ export class ViewOverlay {
   private canvas!: HTMLCanvasElement;
   private cardsEl!: HTMLDivElement;
   private titleEl!: HTMLDivElement;
-  private bar!: HTMLDivElement;
   private kind: OverlayKind = 'timeline';
   private w = 0;
   private h = 0;
@@ -115,15 +114,13 @@ export class ViewOverlay {
     ui.innerHTML = `
       <div class="vo-title"></div>
       <button class="vo-close" type="button" title="बंद करें (Esc)">✕</button>
-      <div class="vo-tools"></div>
-      <div class="vo-bar"></div>`;
+      <div class="vo-tools studio-master-dock"></div>`;
     (document.getElementById('stage') ?? document.body).appendChild(ui);
     this.ui = ui;
     this.root = r;
     this.canvas = r.querySelector('.vo-canvas') as HTMLCanvasElement;
     this.cardsEl = r.querySelector('.vo-cards') as HTMLDivElement;
     this.titleEl = ui.querySelector('.vo-title') as HTMLDivElement;
-    this.bar = ui.querySelector('.vo-bar') as HTMLDivElement;
     this.toolsEl = ui.querySelector('.vo-tools') as HTMLDivElement;
     ui.querySelector('.vo-close')!.addEventListener('click', () => this.close());
     this.canvas.addEventListener('pointerdown', this.onDown);
@@ -134,33 +131,15 @@ export class ViewOverlay {
     this.canvas.addEventListener('dblclick', () => (this.kind === 'timeline' ? this.resetTimeline(true) : this.mapHome()));
   }
 
-  private btn(id: string, label: string, title: string, active = false): string {
-    return `<button type="button" class="vo-btn${active ? ' active' : ''}" data-act="${id}" title="${title}">${label}</button>`;
-  }
-
-  private renderBar(): void {
-    const sc = TIMELINE_SCALES[this.scaleIdx];
-    this.bar.innerHTML =
-      this.kind === 'timeline'
-        ? this.btn('scale', `⏳ ${sc.labelHi}`, 'पैमाना बदलें') +
-          this.btn('zin', '＋', 'ज़ूम इन') + this.btn('zout', '－', 'ज़ूम आउट') +
-          this.btn('card', '📝 घटना जोड़ें', 'नोट कार्ड जोड़ें (खिसकाने योग्य)') +
-          this.btn('home', '⌂ रीसेट', 'पूरा पैमाना')
-        : this.btn('zin', '＋', 'ज़ूम इन') + this.btn('zout', '－', 'ज़ूम आउट') +
-          this.btn('select', '▭ क्षेत्र चुनें', 'खींचकर क्षेत्र चुनें, वही ज़ूम होगा', this.selectMode) +
-          this.btn('sites', '📍 स्थल', 'स्थल दिखाएँ/छिपाएँ', this.showSites) +
-          this.btn('home', '⌂ पूरा नक्शा', 'पूरा नक्शा');
-    this.bar.querySelectorAll<HTMLButtonElement>('.vo-btn').forEach((b) =>
-      b.addEventListener('click', () => this.act(b.dataset.act!))
-    );
-  }
+  /** Kept for call-sites: the whole control strip is one dock, rebuilt by renderTools(). */
+  private renderBar(): void { this.renderTools(); }
 
   private act(a: string): void {
     const cx = this.w / 2, cy = this.h / 2;
     if (a === 'zin') this.zoomAt(cx, cy, 1.6, true);
     else if (a === 'zout') this.zoomAt(cx, cy, 1 / 1.6, true);
     else if (a === 'home') (this.kind === 'timeline' ? this.resetTimeline(true) : this.mapHome());
-    else if (a === 'scale') { this.scaleIdx = (this.scaleIdx + 1) % TIMELINE_SCALES.length; this.resetTimeline(true); this.renderBar(); }
+    else if (a === 'scale') { this.scaleIdx = (this.scaleIdx + 1) % TIMELINE_SCALES.length; this.resetTimeline(true); this.renderTools(); }
     else if (a === 'card') this.addCard();
     else if (a === 'sites') { this.showSites = !this.showSites; this.renderBar(); this.markDirty(); }
     else if (a === 'select') { this.selectMode = !this.selectMode; this.renderBar(); }
@@ -195,23 +174,44 @@ export class ViewOverlay {
       : st.activeTool === 'pen' ? 'pen' : st.activeTool === 'highlighter' ? 'marker'
       : st.activeTool === 'arrow' ? 'arrow' : st.activeTool === 'eraser' ? 'eraser'
       : st.activeTool === 'shape' && st.activeShape === 'line' ? 'line' : '';
-    const svg = (d: string) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-    const T: [string, string, string][] = [
-      ['hand', 'हाथ: नक्शा/काल-रेखा खिसकाएँ और ज़ूम करें', svg('<path d="M18 11V6a2 2 0 0 0-4 0v1M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 0 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.4 16a2 2 0 0 1 3.2-2.4L8 15"/>')],
-      ['pen', 'पेन (हाथ से कर्व/लिखावट)', svg('<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>')],
-      ['marker', 'हाइलाइटर', svg('<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>')],
-      ['line', 'सीधी रेखा', svg('<line x1="5" y1="19" x2="19" y2="5"/>')],
-      ['arrow', 'तीर', svg('<line x1="5" y1="19" x2="19" y2="5"/><polyline points="9 5 19 5 19 15"/>')],
-      ['eraser', 'रबर', svg('<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/>')],
-      ['undo', 'पूर्ववत', svg('<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>')],
-      ['clear', 'सारी लिखावट मिटाएँ', svg('<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>')]
+    const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    // [id, label, tooltip, icon, kind]  kind: tool = ink/hand tool, act = overlay action
+    type Item = [string, string, string, string, 'tool' | 'act'];
+    const ink: Item[] = [
+      ['hand', 'हाथ', 'नक्शा/काल-रेखा खिसकाएँ और ज़ूम करें', svg('<path d="M18 11V6a2 2 0 0 0-4 0v1M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 0 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.4 16a2 2 0 0 1 3.2-2.4L8 15"/>'), 'tool'],
+      ['pen', 'पेन', 'पेन (हाथ से कर्व/लिखावट)', svg('<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>'), 'tool'],
+      ['marker', 'मार्कर', 'हाइलाइटर', svg('<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>'), 'tool'],
+      ['line', 'रेखा', 'सीधी रेखा', svg('<line x1="5" y1="19" x2="19" y2="5"/>'), 'tool'],
+      ['arrow', 'तीर', 'तीर', svg('<line x1="5" y1="19" x2="19" y2="5"/><polyline points="9 5 19 5 19 15"/>'), 'tool'],
+      ['eraser', 'रबर', 'रबर', svg('<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/>'), 'tool'],
+      ['undo', 'पूर्ववत', 'पूर्ववत (Undo)', svg('<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>'), 'tool'],
+      ['clear', 'मिटाएँ', 'सारी लिखावट मिटाएँ', svg('<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>'), 'tool']
     ];
+    const zoom: Item[] = [
+      ['zin', 'बड़ा', 'ज़ूम इन', svg('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>'), 'act'],
+      ['zout', 'छोटा', 'ज़ूम आउट', svg('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/>'), 'act']
+    ];
+    const home: Item = ['home', this.kind === 'timeline' ? 'रीसेट' : 'पूरा', this.kind === 'timeline' ? 'पूरा पैमाना' : 'पूरा नक्शा', svg('<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>'), 'act'];
+    const extra: Item[] = this.kind === 'timeline'
+      ? [['scale', 'पैमाना', 'पैमाना बदलें: ' + TIMELINE_SCALES[this.scaleIdx].labelHi, svg('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>'), 'act'],
+         ['card', 'कार्ड', 'नोट कार्ड जोड़ें (खिसकाने योग्य)', svg('<path d="M15 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="15 3 15 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/>'), 'act'],
+         home]
+      : [['select', 'क्षेत्र', 'खींचकर क्षेत्र चुनें, वही ज़ूम होगा', svg('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>'), 'act'],
+         ['sites', 'स्थल', 'स्थल दिखाएँ/छिपाएँ', svg('<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>'), 'act'],
+         home];
+    const isOn = (id: string): boolean => id === cur || (id === 'select' && this.selectMode) || (id === 'sites' && this.showSites);
+    const mk = (it: Item): string =>
+      `<button type="button" class="dock-btn${isOn(it[0]) && it[0] !== 'sites' ? ' active' : ''}${it[0] === 'sites' && this.showSites ? ' vo-on' : ''}" data-${it[4]}="${it[0]}" title="${it[2]}">${it[3]}<span class="dock-label">${it[1]}</span></button>`;
     const colors = ['#ef4444', '#facc15', '#22c55e', '#38bdf8', '#ffffff'];
     this.toolsEl.innerHTML =
-      T.map(([id, t, ic]) => `<button type="button" class="vo-tool${id === cur ? ' active' : ''}" data-tool="${id}" title="${t}">${ic}</button>`).join('') +
-      '<span class="vo-sep"></span>' +
-      colors.map((c) => `<button type="button" class="vo-color${st.activeColor.toLowerCase() === c ? ' active' : ''}" data-tool="color:${c}" style="background:${c}" title="रंग"></button>`).join('');
+      ink.map(mk).join('') +
+      '<span class="island-sep"></span>' +
+      colors.map((c) => `<button type="button" class="vo-color${st.activeColor.toLowerCase() === c ? ' active' : ''}" data-tool="color:${c}" style="background:${c}" title="रंग"></button>`).join('') +
+      '<span class="island-sep"></span>' +
+      zoom.map(mk).join('') +
+      extra.map(mk).join('');
     this.toolsEl.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) => b.addEventListener('click', () => this.pickTool(b.dataset.tool!)));
+    this.toolsEl.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) => b.addEventListener('click', () => this.act(b.dataset.act!)));
   }
 
   // ---- sizing ---------------------------------------------------------------------------------

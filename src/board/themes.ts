@@ -69,7 +69,7 @@ export const BOARD_THEMES: Record<BoardThemeId, BoardThemeDef> = {
     isChroma: false,
     texture: 'none',
     template: 'timeline',
-    icon: '⏳',
+    icon: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="22" y2="12"/><line x1="6" y1="8" x2="6" y2="16"/><line x1="12" y1="6" x2="12" y2="18"/><line x1="18" y1="8" x2="18" y2="16"/></svg>',
     safePalette: ['#f59e0b', '#ffffff', '#38bdf8', '#10b981', '#ef4444', '#a855f7']
   },
   indiamap: {
@@ -80,7 +80,7 @@ export const BOARD_THEMES: Record<BoardThemeId, BoardThemeDef> = {
     isChroma: false,
     texture: 'none',
     template: 'indiamap',
-    icon: '🗺️',
+    icon: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>',
     safePalette: ['#f59e0b', '#ffffff', '#38bdf8', '#10b981', '#ef4444', '#a855f7']
   }
 };

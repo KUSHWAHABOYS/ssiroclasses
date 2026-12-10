@@ -39,9 +39,9 @@ export class BlackboardStudio {
         </div>
         <!-- Template controls: shown only for Timeline / Map boards -->
         <div class="board-tpl-controls" id="boardTplControls">
-          <button class="board-tpl-btn hidden" id="btnTplScale" type="button" title="काल-रेखा का पैमाना बदलें">⏳ <span id="tplScaleLabel"></span></button>
-          <button class="board-tpl-btn hidden" id="btnTplSites" type="button" title="ऐतिहासिक/पुरातात्विक स्थल दिखाएँ या छिपाएँ">📍 स्थल</button>
-          <button class="board-tpl-btn hidden" id="btnTplToDeck" type="button" title="इसे चल रहे डेक में अगली स्लाइड बनाकर जोड़ें">➕ डेक में स्लाइड</button>
+          <button class="board-tpl-btn hidden" id="btnTplScale" type="button" title="काल-रेखा का पैमाना बदलें"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg><span id="tplScaleLabel"></span></button>
+          <button class="board-tpl-btn hidden" id="btnTplSites" type="button" title="ऐतिहासिक/पुरातात्विक स्थल दिखाएँ या छिपाएँ"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>स्थल</button>
+          <button class="board-tpl-btn hidden" id="btnTplToDeck" type="button" title="इसे चल रहे डेक में अगली स्लाइड बनाकर जोड़ें"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>डेक में स्लाइड</button>
         </div>
       </div>
 
