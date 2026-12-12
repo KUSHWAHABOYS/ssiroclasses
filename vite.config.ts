@@ -186,13 +186,30 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // Bump service worker cache version to v1.4.5
-        cacheId: 'ssiro-smart-studio-v1.4.5',
+        // Bump service worker cache version to v1.4.6
+        cacheId: 'ssiro-smart-studio-v1.4.6',
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2,wasm,bcmap}'],
-        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024
+        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2,wasm}'],
+        globIgnores: ['cmaps/**', 'fonts/material-symbols-outlined.woff2'],
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: /\/(cmaps\/.*\.bcmap|fonts\/.*\.woff2)$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ssiro-static-assets-v1',
+              expiration: {
+                maxEntries: 200,
+                maxAgeSeconds: 60 * 60 * 24 * 365
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          }
+        ]
       }
     })
   ],

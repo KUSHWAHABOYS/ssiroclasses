@@ -136,7 +136,7 @@ export class WelcomeScreen {
       }
       const link = document.createElement('link');
       link.rel = 'prefetch';
-      link.href = '/pdf.worker.min.mjs';
+      link.href = './pdf.worker.min.mjs';
       document.head.appendChild(link);
     } catch {}
   }
