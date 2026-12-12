@@ -127,17 +127,13 @@ export class WelcomeScreen {
     }, 300);
   }
 
-  // Silently pre-warm fonts and pdf.js worker in background
+  // Silently pre-warm fonts in background
   private preWarmServices(): void {
     try {
       if ('fonts' in document) {
         (document as any).fonts.load('800 64px Inter').catch(() => {});
         (document as any).fonts.load('800 64px "Noto Sans Devanagari"').catch(() => {});
       }
-      const link = document.createElement('link');
-      link.rel = 'prefetch';
-      link.href = './pdf.worker.min.mjs';
-      document.head.appendChild(link);
     } catch {}
   }
 }

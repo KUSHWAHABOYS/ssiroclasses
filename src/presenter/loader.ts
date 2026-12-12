@@ -1,4 +1,3 @@
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { DeckInfo, DeckPage } from '../state/store';
 
 // AUDIT-FIX: worker + cmaps are now bundled locally (public/) - no CDN, works offline
@@ -6,10 +5,18 @@ const LOCAL_BASE = typeof document !== 'undefined' ? document.baseURI : self.loc
 const CDN_WORKER_URL = new URL('pdf.worker.min.mjs', LOCAL_BASE).href;
 const LOCAL_CMAP_URL = new URL('cmaps/', LOCAL_BASE).href;
 
-// Configure robust CDN worker URL
-try {
-  (pdfjsLib as any).GlobalWorkerOptions.workerSrc = CDN_WORKER_URL;
-} catch (_) {}
+let pdfjsLibPromise: Promise<any> | null = null;
+async function getPdfJs(): Promise<any> {
+  if (!pdfjsLibPromise) {
+    pdfjsLibPromise = import('pdfjs-dist/legacy/build/pdf.mjs').then((mod) => {
+      try {
+        (mod as any).GlobalWorkerOptions.workerSrc = CDN_WORKER_URL;
+      } catch (_) {}
+      return mod;
+    });
+  }
+  return pdfjsLibPromise;
+}
 
 const DB_NAME = 'SmartStudioDecksDB';
 const STORE_NAME = 'decks';
@@ -48,7 +55,7 @@ export async function saveDeckToIndexedDB(deck: DeckInfo, blob?: Blob): Promise<
 
 export class DeckLoader {
   async loadPDF(file: File | Blob, name: string): Promise<DeckInfo> {
-    const arrayBuffer = await file.arrayBuffer();
+    const [pdfjsLib, arrayBuffer] = await Promise.all([getPdfJs(), file.arrayBuffer()]);
     const uint8 = new Uint8Array(arrayBuffer);
 
     try {

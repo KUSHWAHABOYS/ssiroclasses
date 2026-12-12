@@ -79,34 +79,43 @@ if (typeof MutationObserver !== 'undefined') {
 }
 setInterval(eradicateNetlifyBadges, 300);
 
-// PWA auto-updater
+// PWA auto-updater (deferred after initial load so startup never buffers)
 if ('serviceWorker' in navigator) {
-  import('virtual:pwa-register')
-    .then(({ registerSW }) => {
-      const updateSW = registerSW({
-        immediate: true,
-        onRegisteredSW(_swUrl, r) {
-          if (r) {
-            r.update().catch(() => {});
-          }
-        },
-        onNeedRefresh() {
-          console.log('New Smart Studio update available. Auto-updating cache...');
-          try {
-            updateSW(true);
-          } catch {}
-          window.dispatchEvent(
-            new CustomEvent('app-toast', {
-              detail: { message: 'Updated to latest version! (नवीनतम संस्करण लोड हो गया)' }
-            })
-          );
-        },
-        onOfflineReady() {
-          console.log('Smart Studio is 100% offline ready.');
-        }
-      });
-    })
-    .catch(() => {});
+  const registerPwaAfterLoad = () => {
+    window.setTimeout(() => {
+      import('virtual:pwa-register')
+        .then(({ registerSW }) => {
+          const updateSW = registerSW({
+            immediate: true,
+            onRegisteredSW(_swUrl, r) {
+              if (r) {
+                r.update().catch(() => {});
+              }
+            },
+            onNeedRefresh() {
+              console.log('New Smart Studio update available. Auto-updating cache...');
+              try {
+                updateSW(true);
+              } catch {}
+              window.dispatchEvent(
+                new CustomEvent('app-toast', {
+                  detail: { message: 'Updated to latest version! (नवीनतम संस्करण लोड हो गया)' }
+                })
+              );
+            },
+            onOfflineReady() {
+              console.log('Smart Studio is 100% offline ready.');
+            }
+          });
+        })
+        .catch(() => {});
+    }, 1500);
+  };
+  if (document.readyState === 'complete') {
+    registerPwaAfterLoad();
+  } else {
+    window.addEventListener('load', registerPwaAfterLoad, { once: true });
+  }
 }
 
 // SSIRO-UPDATE: OS File Handler launchQueue
