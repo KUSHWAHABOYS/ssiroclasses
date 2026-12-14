@@ -1,4 +1,5 @@
 import { store } from '../state/store';
+import { pageScroll } from '../presenter/pageScroll';
 // SSIRO-UPDATE: Import zoomController for zoom-aware input handling
 import { zoomController } from '../zoom/zoomController';
 import { drawingEngine } from '../draw/engine';
@@ -82,6 +83,8 @@ export class InputCoordinator {
         if (state.appState !== 'deck') return;
         const isZoomed = zoomController.getScale() > 1.05;
         if (isZoomed) return;
+        // READING: a sideways drag that scrolled the page must not also turn it
+        if (pageScroll.gestureScrolledSideways()) return;
 
         const isQuickFlick = absX > 50 && absX > absY * 1.4 && velocity > 0.2;
         const isWideSwipe = absX > 85 && absX > absY * 1.3;
@@ -164,7 +167,7 @@ export class InputCoordinator {
       // RULE: When in Pen / Drawing mode (pen, highlighter, eraser, shape, arrow):
       // Single finger/pen touch is strictly for INKING and drawing.
       // Swipe navigation is only allowed via TWO fingers (or when Select tool is active).
-      const allowSwipe = !isZoomed && state.appState === 'deck' && (state.activeTool === 'select' || this.touchCount >= 2);
+      const allowSwipe = !isZoomed && state.appState === 'deck' && (state.activeTool === 'select' || this.touchCount >= 2) && !pageScroll.gestureScrolledSideways();
 
       // Swipe detection: supports both quick flick and wide digital board swipe
       const isQuickFlick = absX > 50 && absX > absY * 1.4 && velocity > 0.2;

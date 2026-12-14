@@ -5,6 +5,9 @@ import { layerManager } from '../core/layers';
 // SSIRO-UPDATE: Import zoom and magnifier controllers
 import { zoomController } from '../zoom/zoomController';
 import { magnifierLensController } from '../zoom/magnifierLens';
+// READING: page scroll + book-style page turn
+import { pageScroll } from './pageScroll';
+import { pageTurnEffect } from './pageTurn';
 
 export class NavigationController {
   private isNavigating = false;
@@ -24,6 +27,11 @@ export class NavigationController {
     const oldPage = state.currentPage;
     const direction = explicitDirection || (clamped > oldPage ? 'next' : 'prev');
 
+    // READING: picture of the current page (slide + ink) for the book-style turn
+    const effect = store.getState().settings.pageTurnEffect || 'book';
+    const oldShot = effect === 'book' ? pageTurnEffect.snapshot() : null;
+    pageScroll.onPageChange(oldPage, clamped);
+
     // Guaranteed Auto-erase: synchronously clear before new slide is painted
     annotationStore.onSlideChange(oldPage, clamped);
 
@@ -40,8 +48,13 @@ export class NavigationController {
     const page = deck.pages[clamped - 1];
     if (page) {
       await slideRenderer.renderSlide(page);
-      // Trigger fluid slide shift animation
-      this.playSlideTransition(direction);
+      // READING: turn the page like a book (or the classic slide glide / nothing)
+      if (effect === 'book' && oldShot) {
+        pageTurnEffect.play(direction, oldShot);
+      } else if (effect !== 'none') {
+        this.playSlideTransition(direction);
+      }
+      pageTurnEffect.playSound();
       // Pre-render adjacent
       slideRenderer.preRenderAdjacent(deck.pages, clamped);
     }

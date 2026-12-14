@@ -28,6 +28,11 @@ export class ShapeSelector {
     this.bindKeyboard();
   }
 
+  /** True while a shape is being moved/resized (gestures must not scroll the page then). */
+  isBusy(): boolean {
+    return this.isInteracting;
+  }
+
   getSelectedStroke(): Stroke | null {
     return this.selectedStroke;
   }

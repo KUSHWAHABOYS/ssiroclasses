@@ -40,6 +40,7 @@ import { translatorOverlayManager } from './ui/translatorOverlay';
 import { translatorCardManager } from './ui/translatorCard';
 import { pwaInstallManager } from './core/pwaInstall';
 import { libraryModal } from './ui/libraryModal';
+import { pageScroll } from './presenter/pageScroll';
 
 
 // PWA auto-updater (deferred after initial load so startup never buffers)
@@ -133,6 +134,8 @@ class SmartStudioApp {
     zoomController.init();
     magnifierLensController.init();
     zoomGestureHandler.init();
+    // READING: page scroll keeps ink attached when the page is moved
+    pageScroll.init();
     // AI-TRANSLATE: Initialize Translator Overlay Manager
     translatorOverlayManager.init();
     // STUDIO-LIBRARY: Initialize Studio Library modal (in-device persistent storage)

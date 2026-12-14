@@ -33,7 +33,101 @@ export class SlideRenderer {
   };
 
   getCurrentMetrics(): RenderedSlideMetrics {
-    return this.currentMetrics;
+    // READING: report where the page is actually drawn on screen (includes page scroll)
+    return { ...this.currentMetrics, destX: this.currentMetrics.destX + this.scrollX, destY: this.currentMetrics.destY + this.scrollY };
+  }
+
+  /* ---------- READING: page scroll (pages larger than the screen, e.g. portrait PDF in Fill mode) ---------- */
+  private scrollX = 0;
+  private scrollY = 0;
+  private pendingAnchor: 'top' | { x: number; y: number } | null = null;
+  private lastView = { w: 0, h: 0 };
+  private scrollShiftListener: ((dx: number, dy: number) => void) | null = null;
+
+  /** Next render of a (new) page starts at its top, or at a remembered offset. */
+  anchorNextRender(anchor: 'top' | { x: number; y: number }): void {
+    this.pendingAnchor = anchor;
+  }
+
+  getScrollOffset(): { x: number; y: number } {
+    return { x: this.scrollX, y: this.scrollY };
+  }
+
+  /** Called when a resize/clamp moves the page without the user scrolling (so ink can follow). */
+  onScrollShift(cb: (dx: number, dy: number) => void): void {
+    this.scrollShiftListener = cb;
+  }
+
+  private scrollRange(m: RenderedSlideMetrics, viewW: number, viewH: number) {
+    const ox = m.destWidth > viewW + 1;
+    const oy = m.destHeight > viewH + 1;
+    return {
+      minX: ox ? viewW - m.destWidth - m.destX : 0,
+      maxX: ox ? -m.destX : 0,
+      minY: oy ? viewH - m.destHeight - m.destY : 0,
+      maxY: oy ? -m.destY : 0
+    };
+  }
+
+  /** Overflow info for gestures: can the page move further in each direction? */
+  getScrollInfo(): { canX: boolean; canY: boolean; atLeft: boolean; atRight: boolean; atTop: boolean; atBottom: boolean } {
+    const r = this.scrollRange(this.currentMetrics, this.lastView.w, this.lastView.h);
+    return {
+      canX: r.maxX - r.minX > 1,
+      canY: r.maxY - r.minY > 1,
+      atLeft: this.scrollX >= r.maxX - 0.5,
+      atRight: this.scrollX <= r.minX + 0.5,
+      atTop: this.scrollY >= r.maxY - 0.5,
+      atBottom: this.scrollY <= r.minY + 0.5
+    };
+  }
+
+  /** Move the page by (dx, dy) CSS px. Returns how far it really moved (clamped). */
+  scrollBy(dx: number, dy: number): { dx: number; dy: number } {
+    const r = this.scrollRange(this.currentMetrics, this.lastView.w, this.lastView.h);
+    const nx = Math.max(r.minX, Math.min(r.maxX, this.scrollX + dx));
+    const ny = Math.max(r.minY, Math.min(r.maxY, this.scrollY + dy));
+    const moved = { dx: nx - this.scrollX, dy: ny - this.scrollY };
+    if (Math.abs(moved.dx) < 0.01 && Math.abs(moved.dy) < 0.01) return { dx: 0, dy: 0 };
+    this.scrollX = nx;
+    this.scrollY = ny;
+    this.reblit();
+    return moved;
+  }
+
+  private reblit(): void {
+    const bmp = this.getCurrentBitmap();
+    if (!bmp) return;
+    try {
+      this.blitToSlideCanvas(bmp, this.currentMetrics, this.lastView.w, this.lastView.h);
+    } catch {
+      /* bitmap may have been released by the cache; next render repaints */
+    }
+  }
+
+  /** Resolve anchor / clamp scroll for the metrics about to be drawn. */
+  private resolveScroll(m: RenderedSlideMetrics, viewW: number, viewH: number): void {
+    const r = this.scrollRange(m, viewW, viewH);
+    const before = { x: this.scrollX, y: this.scrollY };
+    let fromAnchor = false;
+    if (this.pendingAnchor) {
+      fromAnchor = true;
+      if (this.pendingAnchor === 'top') {
+        this.scrollX = 0;
+        this.scrollY = r.maxY; // top edge of the page at top of screen
+      } else {
+        this.scrollX = this.pendingAnchor.x;
+        this.scrollY = this.pendingAnchor.y;
+      }
+      this.pendingAnchor = null;
+    }
+    this.scrollX = Math.max(r.minX, Math.min(r.maxX, this.scrollX));
+    this.scrollY = Math.max(r.minY, Math.min(r.maxY, this.scrollY));
+    if (!fromAnchor && this.scrollShiftListener) {
+      const dx = this.scrollX - before.x;
+      const dy = this.scrollY - before.y;
+      if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) this.scrollShiftListener(dx, dy);
+    }
   }
 
   // SSIRO-UPDATE: Expose current 3x bitmap for Magnifier Lens crisp rendering
@@ -58,8 +152,8 @@ export class SlideRenderer {
     const cached = this.cache.get(page.pageNumber);
     if (cached && cached.viewW === viewW && cached.viewH === viewH && cached.fitMode === currentFitMode) {
       cached.lastUsed = Date.now();
-      this.blitToSlideCanvas(cached.bitmap, cached.metrics, viewW, viewH);
       this.currentMetrics = cached.metrics;
+      this.blitToSlideCanvas(cached.bitmap, cached.metrics, viewW, viewH, true);
       store.setState({ dominantEdgeColor: cached.metrics.dominantColor });
       return cached.metrics;
     }
@@ -67,8 +161,8 @@ export class SlideRenderer {
     // Render fresh
     const { bitmap, metrics } = await this.renderPageToBitmap(page, viewW, viewH);
     this.setCache(page.pageNumber, bitmap, metrics, viewW, viewH, currentFitMode);
-    this.blitToSlideCanvas(bitmap, metrics, viewW, viewH);
     this.currentMetrics = metrics;
+    this.blitToSlideCanvas(bitmap, metrics, viewW, viewH, true);
     store.setState({ dominantEdgeColor: metrics.dominantColor });
 
     return metrics;
@@ -242,7 +336,11 @@ export class SlideRenderer {
     }
   }
 
-  private blitToSlideCanvas(bitmap: ImageBitmap, m: RenderedSlideMetrics, viewW: number, viewH: number): void {
+  private blitToSlideCanvas(bitmap: ImageBitmap, m: RenderedSlideMetrics, viewW: number, viewH: number, resolve = false): void {
+    if (resolve) {
+      this.lastView = { w: viewW, h: viewH };
+      this.resolveScroll(m, viewW, viewH);
+    }
     const canvas = layerManager.slideCanvas;
     const ctx = layerManager.slideCtx;
     const canvasW = canvas.width;
@@ -274,8 +372,8 @@ export class SlideRenderer {
     const scaleX = canvasW / Math.max(1, viewW);
     const scaleY = canvasH / Math.max(1, viewH);
 
-    const drawX = Math.round(m.destX * scaleX);
-    const drawY = Math.round(m.destY * scaleY);
+    const drawX = Math.round((m.destX + this.scrollX) * scaleX);
+    const drawY = Math.round((m.destY + this.scrollY) * scaleY);
     const drawW = Math.round(m.destWidth * scaleX);
     const drawH = Math.round(m.destHeight * scaleY);
 

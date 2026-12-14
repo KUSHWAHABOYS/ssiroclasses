@@ -1,4 +1,5 @@
 import { store } from '../state/store';
+import { pageTurnEffect } from '../presenter/pageTurn';
 import { keyVault } from '../ai/keyVault';
 import { detectProviderFromKeyShape, PROVIDERS_REGISTRY } from '../ai/providers/registry';
 import { clearModelCache } from '../ai/modelDiscovery';
@@ -8,7 +9,7 @@ import { slideRenderer } from '../presenter/renderer';
 import { changeLogoModal } from './changeLogoModal';
 import { classRecorder, recorderSupport, recordingFileName, downloadBlob } from '../tools/classRecorder';
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 
 export type SettingsTabId =
   | 'tab-general'
@@ -73,7 +74,7 @@ export class SettingsPanel {
                   SSIRO Classes v${APP_VERSION}
                 </span>
               </div>
-              <p style="font-size:12.5px; color:#94a3b8; margin:2px 0 0 0;">
+              <p class="stitch-subtitle" style="font-size:12.5px; color:#94a3b8; margin:2px 0 0 0;">
                 डिजिटल बोर्ड, PC और स्मार्ट पैनल के लिए नियंत्रण केंद्र
               </p>
             </div>
@@ -83,7 +84,7 @@ export class SettingsPanel {
           <div style="display:flex; align-items:center; gap:12px;">
             <button id="reset-all-btn" class="stitch-btn-cancel" style="min-height:46px; padding:0 18px; display:flex; align-items:center; gap:8px; font-size:13.5px;" title="Reset all settings to recommended defaults">
               <span class="material-symbols-outlined" style="font-size:18px; color:#fbbf24;">restart_alt</span>
-              <span>Reset All</span>
+              <span class="stitch-reset-label">Reset All</span>
             </button>
             <button id="btnSettingsClose" aria-label="Close Settings" style="width:46px; height:46px; border-radius:50%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); color:#cbd5e1; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 160ms ease;">
               <span class="material-symbols-outlined" style="font-size:22px;">close</span>
@@ -92,7 +93,7 @@ export class SettingsPanel {
         </header>
 
         <!-- Split Layout Body -->
-        <div style="flex:1; display:flex; overflow:hidden;">
+        <div class="stitch-body" style="flex:1; display:flex; overflow:hidden;">
           
           <!-- Left Touch Sidebar Navigation (320px) -->
           <aside class="stitch-sidebar">
@@ -350,6 +351,31 @@ export class SettingsPanel {
                     <span class="material-symbols-outlined" style="font-size:18px;">fit_screen</span>
                     <span>Stretch (Full Board Stretch)</span>
                   </button>
+                </div>
+              </div>
+
+              <!-- READING: page scroll + book page turn -->
+              <div class="stitch-card">
+                <span style="font-size:14.5px; font-weight:600; color:#fff7eb;">पेज पढ़ना और पलटना</span>
+                <span style="font-size:12.5px; color:#d0c5b1;">लंबा पेज माउस-व्हील, दो उँगलियों या Move टूल से ऊपर-नीचे / दाएं-बाएं खिसकता है (Shift + व्हील = दूसरी दिशा)</span>
+                <span style="font-size:13px; color:#dae2ff; font-weight:500; margin-top:6px;">माउस व्हील</span>
+                <div class="stitch-segmented" style="grid-template-columns:1fr 1fr 1fr;">
+                  <button type="button" class="stitch-seg-btn wheel-opt ${(s.wheelScrollMode || 'vertical') === 'vertical' ? 'active' : ''}" data-wheel="vertical"><span>ऊपर-नीचे</span></button>
+                  <button type="button" class="stitch-seg-btn wheel-opt ${s.wheelScrollMode === 'horizontal' ? 'active' : ''}" data-wheel="horizontal"><span>दाएं-बाएं</span></button>
+                  <button type="button" class="stitch-seg-btn wheel-opt ${s.wheelScrollMode === 'off' ? 'active' : ''}" data-wheel="off"><span>बंद</span></button>
+                </div>
+                <span style="font-size:13px; color:#dae2ff; font-weight:500; margin-top:6px;">पेज पलटने का तरीका</span>
+                <div class="stitch-segmented" style="grid-template-columns:1fr 1fr 1fr;">
+                  <button type="button" class="stitch-seg-btn turn-opt ${(s.pageTurnEffect || 'book') === 'book' ? 'active' : ''}" data-turn="book"><span>किताब जैसा</span></button>
+                  <button type="button" class="stitch-seg-btn turn-opt ${s.pageTurnEffect === 'slide' ? 'active' : ''}" data-turn="slide"><span>स्लाइड</span></button>
+                  <button type="button" class="stitch-seg-btn turn-opt ${s.pageTurnEffect === 'none' ? 'active' : ''}" data-turn="none"><span>कोई नहीं</span></button>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                  <span style="font-size:13px; color:#dae2ff; font-weight:500;">पेज पलटने की आवाज़</span>
+                  <label class="stitch-switch">
+                    <input type="checkbox" id="settingPageTurnSound" ${s.pageTurnSound !== false ? 'checked' : ''} />
+                    <div class="stitch-switch-track"><div class="stitch-switch-thumb"></div></div>
+                  </label>
                 </div>
               </div>
 
@@ -882,7 +908,7 @@ export class SettingsPanel {
 
         <!-- Modal Tactile 4K Action Bar (Footer) -->
         <footer class="stitch-footer">
-          <div style="display:flex; align-items:center; gap:12px;">
+          <div class="stitch-footer-info" style="display:flex; align-items:center; gap:12px;">
             <span class="material-symbols-outlined" style="color:#e9c258; font-size:22px;">touch_app</span>
             <span style="font-size:13px; color:#d0c5b1;">इस डिवाइस पर टच पॉइंट: ${navigator.maxTouchPoints || 0}</span>
           </div>
@@ -1083,6 +1109,26 @@ export class SettingsPanel {
           }
         }
       });
+    });
+
+    // READING: wheel scroll direction, page-turn style and sound
+    const bindSeg = (sel: string, attr: string, key: 'wheelScrollMode' | 'pageTurnEffect') => {
+      const btns = this.modalEl.querySelectorAll<HTMLButtonElement>(sel);
+      btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const v = btn.getAttribute(attr);
+          if (v) store.updateSettings({ [key]: v } as any);
+        });
+      });
+    };
+    bindSeg('.wheel-opt', 'data-wheel', 'wheelScrollMode');
+    bindSeg('.turn-opt', 'data-turn', 'pageTurnEffect');
+    const turnSound = this.modalEl.querySelector('#settingPageTurnSound') as HTMLInputElement | null;
+    turnSound?.addEventListener('change', () => {
+      store.updateSettings({ pageTurnSound: turnSound.checked });
+      if (turnSound.checked) pageTurnEffect.playSound();
     });
 
     // 9. Render Quality Cards

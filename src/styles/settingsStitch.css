@@ -514,3 +514,30 @@
     padding: 20px;
   }
 }
+
+/* Phones: header compact, categories become a scrollable row on top, content uses full width */
+@media (max-width: 720px) {
+  .stitch-dialog { height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .stitch-header { padding: 10px 12px; gap: 8px; }
+  .stitch-subtitle, .stitch-reset-label, .stitch-footer-info { display: none !important; }
+  .stitch-body { flex-direction: column; }
+  .stitch-sidebar { width: 100%; padding: 8px 10px; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); overflow-x: auto; overflow-y: hidden; flex-direction: row; }
+  .stitch-sidebar > *:not(#settings-tab-nav) { display: none !important; }
+  #settings-tab-nav { flex-direction: row !important; gap: 6px !important; }
+  .tab-nav-btn { min-height: 44px; padding: 0 12px; white-space: nowrap; flex-shrink: 0; width: auto; }
+  .tab-nav-btn .tab-chevron { display: none; }
+  .stitch-content-area { padding: 14px; flex: 1; overflow-y: auto; }
+  .stitch-footer { height: auto; min-height: 64px; padding: 10px 12px; justify-content: flex-end; }
+  .stitch-segmented > * { min-width: 0; }
+  .stitch-seg-btn { min-width: 0; padding: 6px; font-size: 12.5px; line-height: 1.25; text-align: center; }
+  .stitch-seg-btn .material-symbols-outlined { display: none; }
+  .stitch-content-area [style*="grid-template-columns:1fr 1fr 1fr"]:not(.stitch-segmented),
+  .stitch-content-area [style*="grid-template-columns: 1fr 1fr 1fr"]:not(.stitch-segmented),
+  .stitch-content-area [style*="grid-template-columns:1fr 1fr;"],
+  .stitch-content-area [style*="grid-template-columns: 1fr 1fr;"] { grid-template-columns: minmax(0, 1fr) !important; }
+  .stitch-content-area [style*="repeat(5, 1fr)"] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .stitch-content-area [style*="grid-template-columns:1fr 1fr 1fr 1fr"]:not(.stitch-segmented),
+  .stitch-content-area [style*="repeat(4, 1fr)"]:not(.stitch-segmented) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .stitch-content-area .stitch-card { min-width: 0; overflow-wrap: anywhere; }
+  .stitch-content-area [style*="display:flex"]:not(.stitch-switch):not(.stitch-segmented) { flex-wrap: wrap; }
+}

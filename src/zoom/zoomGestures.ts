@@ -2,6 +2,9 @@
 import { store } from '../state/store';
 import { layerManager } from '../core/layers';
 import { zoomController } from './zoomController';
+// READING: page scroll for pages bigger than the screen
+import { pageScroll } from '../presenter/pageScroll';
+import { shapeSelector } from '../draw/shapeSelector';
 
 export class ZoomGestureHandler {
   private isPinching = false;
@@ -19,6 +22,10 @@ export class ZoomGestureHandler {
 
   // Middle mouse dragging
   private isMiddleMouseDown = false;
+  // READING: two fingers only start zooming after a real pinch (so a two-finger drag scrolls the page)
+  private pinchEngaged = false;
+  // READING: Select tool one-finger page scroll
+  private isSelectScroll = false;
 
   // Single finger / tool dragging when activeTool === 'zoom'
   private isSingleFingerDrag = false;
@@ -42,8 +49,11 @@ export class ZoomGestureHandler {
       }
 
       const state = store.getState();
+      pageScroll.beginGesture();
 
       if (e.touches.length === 2) {
+        this.pinchEngaged = false;
+        this.isSelectScroll = false;
         // Multi-touch pinch starts (works in every tool per C6 spec)
         this.isPinching = true;
         this.isPanning = true;
@@ -73,6 +83,15 @@ export class ZoomGestureHandler {
         this.singleTapStartTime = performance.now();
         this.panVelocityX = 0;
         this.panVelocityY = 0;
+      } else if (e.touches.length === 1 && state.activeTool === 'select' && pageScroll.isActive() && pageScroll.hasOverflow()) {
+        // READING: Select tool — one finger moves a long page (horizontal swipe still turns the page when it can't scroll sideways)
+        this.isSelectScroll = true;
+        const t = e.touches[0];
+        this.lastPanX = t.clientX;
+        this.lastPanY = t.clientY;
+        this.lastPanTime = performance.now();
+        this.panVelocityX = 0;
+        this.panVelocityY = 0;
       } else if (e.touches.length === 3) {
         // Three-finger tap opens toolbar when hidden per conflict rule
         if (state.isZen && !state.isToolbarVisibleInZen) {
@@ -90,7 +109,17 @@ export class ZoomGestureHandler {
         const currentDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
         const ratio = currentDist / Math.max(1, this.initialPinchDist);
 
-        let targetScale = this.initialScale * ratio;
+        if (!this.pinchEngaged) {
+          if (Math.abs(ratio - 1) < 0.08) {
+            // fingers moving together = drag, not pinch
+          } else {
+            this.pinchEngaged = true;
+            this.initialPinchDist = currentDist;
+            this.initialScale = zoomController.getScale();
+          }
+        }
+        const effRatio = this.pinchEngaged ? currentDist / Math.max(1, this.initialPinchDist) : 1;
+        let targetScale = this.initialScale * effRatio;
         // Rubber-band at limits (1x to 8x)
         if (targetScale < 1.0) {
           targetScale = 1.0 - (1.0 - targetScale) * 0.3;
@@ -103,7 +132,7 @@ export class ZoomGestureHandler {
         const currentMidY = (t1.clientY + t2.clientY) / 2 - stageRect.top;
 
         // Apply 1:1 gesture zoom
-        zoomController.zoomAt(targetScale, currentMidX, currentMidY, true);
+        if (this.pinchEngaged) zoomController.zoomAt(targetScale, currentMidX, currentMidY, true);
 
         // Two finger pan
         const currentPanX = (t1.clientX + t2.clientX) / 2;
@@ -122,7 +151,24 @@ export class ZoomGestureHandler {
 
         if (zoomController.getScale() > 1.05) {
           zoomController.panBy(dx, dy);
+        } else if (!this.pinchEngaged) {
+          pageScroll.scrollBy(dx, dy);
         }
+      } else if (this.isSelectScroll && e.touches.length === 1) {
+        const t = e.touches[0];
+        const dx = t.clientX - this.lastPanX;
+        const dy = t.clientY - this.lastPanY;
+        const now = performance.now();
+        const dt = Math.max(1, now - this.lastPanTime);
+        this.lastPanX = t.clientX;
+        this.lastPanY = t.clientY;
+        this.lastPanTime = now;
+        if (shapeSelector.isBusy()) return;
+        const info = pageScroll.info();
+        const sx = info.canX ? dx : 0;
+        this.panVelocityX = (sx / dt) * 16;
+        this.panVelocityY = (dy / dt) * 16;
+        pageScroll.scrollBy(sx, dy);
       } else if (this.isSingleFingerDrag && e.touches.length === 1 && state.activeTool === 'zoom') {
         const t = e.touches[0];
         const dx = t.clientX - this.lastPanX;
@@ -137,7 +183,8 @@ export class ZoomGestureHandler {
         this.lastPanY = t.clientY;
         this.lastPanTime = now;
 
-        zoomController.panBy(dx, dy);
+        if (zoomController.getScale() > 1.001) zoomController.panBy(dx, dy);
+        else pageScroll.scrollBy(dx, dy);
       }
     }, { passive: true });
 
@@ -148,7 +195,16 @@ export class ZoomGestureHandler {
         this.isPinching = false;
         // Apply inertia if was panning
         if (Math.hypot(this.panVelocityX, this.panVelocityY) > 2) {
-          zoomController.applyInertia(this.panVelocityX, this.panVelocityY);
+          if (zoomController.getScale() > 1.05) zoomController.applyInertia(this.panVelocityX, this.panVelocityY);
+          else if (!this.pinchEngaged) pageScroll.glide(this.panVelocityX, this.panVelocityY);
+        }
+        this.pinchEngaged = false;
+      }
+
+      if (this.isSelectScroll && e.touches.length === 0) {
+        this.isSelectScroll = false;
+        if (Math.hypot(this.panVelocityX, this.panVelocityY) > 2 && !shapeSelector.isBusy()) {
+          pageScroll.glide(this.panVelocityX, this.panVelocityY);
         }
       }
 
@@ -163,7 +219,8 @@ export class ZoomGestureHandler {
         if (dt < 250 && dist < 15 && state.activeTool === 'zoom') {
           this.handleTapToZoom(touch.clientX, touch.clientY);
         } else if (Math.hypot(this.panVelocityX, this.panVelocityY) > 2) {
-          zoomController.applyInertia(this.panVelocityX, this.panVelocityY);
+          if (zoomController.getScale() > 1.001) zoomController.applyInertia(this.panVelocityX, this.panVelocityY);
+          else pageScroll.glide(this.panVelocityX, this.panVelocityY);
         }
       }
     }, { passive: true });
@@ -204,6 +261,24 @@ export class ZoomGestureHandler {
         const targetScale = currentScale * factor;
 
         zoomController.zoomAt(targetScale, cx, cy, false);
+        return;
+      }
+
+      // READING: plain mouse wheel moves the page (setting: up-down / left-right / off). Shift swaps direction.
+      if (state.activeTool === 'magnifier' || state.appState !== 'deck' || state.isBoardMode) return;
+      const mode = state.settings.wheelScrollMode || 'vertical';
+      if (mode === 'off') return;
+      const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? stage.clientHeight * 0.9 : 1;
+      let dx = e.deltaX * unit;
+      let dy = e.deltaY * unit;
+      if (mode === 'horizontal') [dx, dy] = [dy, dx];
+      if (e.shiftKey && dx === 0) [dx, dy] = [dy, dx];
+      if (!dx && !dy) return;
+      if (zoomController.getScale() > 1.05) {
+        e.preventDefault();
+        zoomController.panBy(-dx, -dy);
+      } else if (pageScroll.scrollBy(-dx, -dy)) {
+        e.preventDefault();
       }
     }, { passive: false });
 
@@ -239,14 +314,16 @@ export class ZoomGestureHandler {
       this.lastPanY = e.clientY;
       this.lastPanTime = now;
 
-      zoomController.panBy(dx, dy);
+      if (zoomController.getScale() > 1.001) zoomController.panBy(dx, dy);
+      else pageScroll.scrollBy(dx, dy);
     });
 
     window.addEventListener('mouseup', (e: MouseEvent) => {
       if (this.isMiddleMouseDown) {
         this.isMiddleMouseDown = false;
         if (Math.hypot(this.panVelocityX, this.panVelocityY) > 2) {
-          zoomController.applyInertia(this.panVelocityX, this.panVelocityY);
+          if (zoomController.getScale() > 1.001) zoomController.applyInertia(this.panVelocityX, this.panVelocityY);
+          else pageScroll.glide(this.panVelocityX, this.panVelocityY);
         }
       }
     });

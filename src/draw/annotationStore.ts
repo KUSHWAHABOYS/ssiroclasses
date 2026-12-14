@@ -287,6 +287,31 @@ export class AnnotationStore {
     return false;
   }
 
+  /** READING: move all ink with the page when it is scrolled (current strokes + undo/redo history). */
+  translateAll(dx: number, dy: number): void {
+    if (!dx && !dy) return;
+    const seen = new Set<object>();
+    const mv = (p?: { x: number; y: number } | null) => {
+      if (!p || seen.has(p)) return;
+      seen.add(p);
+      p.x += dx;
+      p.y += dy;
+    };
+    const each = (list: Stroke[]) => {
+      for (const st of list) {
+        st.points?.forEach(mv);
+        mv(st.startPoint);
+        mv(st.endPoint);
+        mv(st.box);
+        st.extraPoints?.forEach(mv);
+      }
+    };
+    each(this.strokes);
+    this.undoStack.forEach(each);
+    this.redoStack.forEach(each);
+    this.redrawAll();
+  }
+
   redrawAll(): void {
     this.clearCanvases();
     const ctx = layerManager.annotationCtx;

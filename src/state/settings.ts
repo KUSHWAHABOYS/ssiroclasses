@@ -79,6 +79,10 @@ export interface AppSettings {
   manualCropRight: number;
   // TOOLBAR: Shape & Tool Idle Revert (30s default, 0 = stay on tool forever)
   autoRevertToPenSeconds?: number;
+  // READING: page scroll by mouse wheel, book-style page turn and its sound
+  wheelScrollMode: 'vertical' | 'horizontal' | 'off';
+  pageTurnEffect: 'book' | 'slide' | 'none';
+  pageTurnSound: boolean;
 }
 
 const SETTINGS_STORAGE_KEY = 'smart_studio_settings_v1';
@@ -163,7 +167,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   manualCropBottom: 0,
   manualCropLeft: 0,
   manualCropRight: 0,
-  autoRevertToPenSeconds: 30
+  autoRevertToPenSeconds: 30,
+  wheelScrollMode: 'vertical',
+  pageTurnEffect: 'book',
+  pageTurnSound: true
 };
 
 export function generateSyncUrl(settings?: AppSettings): string {
@@ -222,8 +229,10 @@ export function loadSettings(): AppSettings {
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw);
     // Auto-migrate legacy 'fit' to 'fill' for 100% full screen smart board presentation
-    if (parsed.fitMode === 'fit') {
-      parsed.fitMode = 'fill';
+    if (!parsed.fitMigratedV2) {
+      if (parsed.fitMode === 'fit') parsed.fitMode = 'fill';
+      parsed.fitMigratedV2 = true;
+      try { localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(parsed)); } catch {}
     }
     return { ...DEFAULT_SETTINGS, ...parsed };
   } catch {

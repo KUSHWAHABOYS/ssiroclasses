@@ -1,4 +1,5 @@
 import { store } from '../state/store';
+import { pageScroll } from './pageScroll';
 import { deckLoader } from './loader';
 import { slideRenderer } from './renderer';
 import { navigationController } from './navigation';
@@ -198,6 +199,7 @@ export class SlideView {
 
     const page = deck.pages[0];
     if (page) {
+      pageScroll.reset();
       slideRenderer.renderSlide(page);
       slideRenderer.preRenderAdjacent(deck.pages, 1);
     }

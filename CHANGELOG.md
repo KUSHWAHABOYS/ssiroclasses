@@ -2,6 +2,16 @@
 
 All notable changes to SSIRO Classes (formerly "Smart Studio Presenter Pro") are documented in this file.
 
+## [1.6.0] - 2026-12-14
+### Added
+- Page scroll for pages larger than the screen (e.g. portrait PDFs in Fill mode): mouse wheel (up/down, Shift = sideways), two-finger drag, Move tool / middle-mouse drag, and one-finger drag with the Select tool. No on-screen scroll buttons. Ink moves together with the page.
+- Settings → Display → "पेज पढ़ना और पलटना": mouse wheel direction (ऊपर-नीचे / दाएं-बाएं / बंद), page-turn style (किताब जैसा / स्लाइड / कोई नहीं), page-turn sound on/off.
+- Book-style 3D page turn with a synthesized paper sound (offline, no audio files). Next/previous page always opens at the top.
+### Fixed
+- "Fit" mode was silently switched back to "Fill" on every start; the migration now runs only once.
+- Icons that showed as words (radio_button_checked / unchecked, visibility_off) are back in the icon font.
+- Settings window is usable on phones (categories in a row on top, no cut-off text).
+
 ## [1.5.0] - 2026-12-14
 ### Changed
 - App is now named "SSIRO Classes" everywhere (title, installed-app name, settings, install prompts, recordings `SSIRO_Class_*.webm`). Storage keys are unchanged, so saved decks, keys and settings stay.
