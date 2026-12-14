@@ -172,7 +172,7 @@ export class SlideView {
   }
 
   private showPPTXGuidanceDialog(file: File): void {
-    const msg = `PowerPoint files (${file.name}) are converted to PDF for the fastest, crispest 4K digital board experience.\n\nQuick Step:\n1. Open this file in PowerPoint and press 'F12' on keyboard.\n2. Choose 'Save as type: PDF (*.pdf)' and save.\n3. Open the resulting PDF here in Smart Studio!`;
+    const msg = `PowerPoint files (${file.name}) are converted to PDF for the fastest, crispest 4K digital board experience.\n\nQuick Step:\n1. Open this file in PowerPoint and press 'F12' on keyboard.\n2. Choose 'Save as type: PDF (*.pdf)' and save.\n3. Open the resulting PDF here in SSIRO Classes!`;
     alert(msg);
   }
 

@@ -152,11 +152,11 @@ export default defineConfig({
   plugins: [
     inAppBrowserProxyPlugin(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.ico', 'icons/*.png', 'fonts/*'],
       manifest: {
-        name: 'Smart Studio Presenter Pro',
-        short_name: 'SmartStudio',
+        name: 'SSIRO Classes',
+        short_name: 'SSIRO Classes',
         description: 'Fullscreen 4K Teaching & Presentation Studio for Educators (SSIRO Classes)',
         theme_color: '#0A1633',
         background_color: '#0A1633',
@@ -189,7 +189,7 @@ export default defineConfig({
         // Bump service worker cache version to v1.4.7
         cacheId: 'ssiro-smart-studio-v1.4.7',
         cleanupOutdatedCaches: true,
-        skipWaiting: true,
+        skipWaiting: false,
         clientsClaim: true,
         globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2,wasm}'],
         globIgnores: ['cmaps/**', 'pdf.worker.min.mjs'],

@@ -41,43 +41,6 @@ import { translatorCardManager } from './ui/translatorCard';
 import { pwaInstallManager } from './core/pwaInstall';
 import { libraryModal } from './ui/libraryModal';
 
-// NETLIFY-KILLER: Eradicate Netlify Badge / Watermark Completely
-function eradicateNetlifyBadges(): void {
-  try {
-    const selectors = [
-      '[id*="netlify" i]',
-      '[class*="netlify" i]',
-      'a[href*="netlify" i]',
-      'iframe[src*="netlify" i]',
-      'netlify-badge',
-      '.netlify-badge',
-      '#netlify-badge'
-    ];
-    selectors.forEach((sel) => {
-      document.querySelectorAll(sel).forEach((el) => el.remove());
-    });
-
-    if (document.body) {
-      Array.from(document.body.children).forEach((k) => {
-        if (k.id !== 'stage' && k.id !== 'app' && k.tagName !== 'SCRIPT' && k.tagName !== 'STYLE') {
-          const txt = (k.textContent || '').toLowerCase();
-          if (txt.includes('netlify') || (k.querySelector && k.querySelector('a[href*="netlify" i]'))) {
-            k.remove();
-          }
-        }
-      });
-    }
-  } catch {}
-}
-
-eradicateNetlifyBadges();
-if (typeof MutationObserver !== 'undefined') {
-  new MutationObserver(eradicateNetlifyBadges).observe(document.documentElement, {
-    childList: true,
-    subtree: true
-  });
-}
-setInterval(eradicateNetlifyBadges, 300);
 
 // PWA auto-updater (deferred after initial load so startup never buffers)
 if ('serviceWorker' in navigator) {
@@ -85,7 +48,7 @@ if ('serviceWorker' in navigator) {
     window.setTimeout(() => {
       import('virtual:pwa-register')
         .then(({ registerSW }) => {
-          const updateSW = registerSW({
+          registerSW({
             immediate: true,
             onRegisteredSW(_swUrl, r) {
               if (r) {
@@ -93,18 +56,12 @@ if ('serviceWorker' in navigator) {
               }
             },
             onNeedRefresh() {
-              console.log('New Smart Studio update available. Auto-updating cache...');
-              try {
-                updateSW(true);
-              } catch {}
-              window.dispatchEvent(
-                new CustomEvent('app-toast', {
-                  detail: { message: 'Updated to latest version! (नवीनतम संस्करण लोड हो गया)' }
-                })
-              );
+              // New version downloaded in the background. It is applied the next time the app is opened,
+              // so a running class is never interrupted by a reload.
+              console.log('SSIRO Classes update downloaded; it will apply on next launch.');
             },
             onOfflineReady() {
-              console.log('Smart Studio is 100% offline ready.');
+              console.log('SSIRO Classes is 100% offline ready.');
             }
           });
         })
@@ -138,7 +95,7 @@ window.addEventListener('drop', (e: DragEvent) => e.preventDefault());
 
 class SmartStudioApp {
   init(): void {
-    console.log('🚀 Initializing Smart Studio Presenter Pro (SSIRO Classes)...');
+    console.log('🚀 Initializing SSIRO Classes...');
 
     // WELCOME-FIX: Initial state is always 'welcome'
     document.body.classList.remove('state-deck', 'state-board');
@@ -223,7 +180,7 @@ class SmartStudioApp {
     w.__SMART_STUDIO_TRANSLATOR_CARD__ = translatorCardManager;
     w.__SMART_STUDIO_LIBRARY_MODAL__ = libraryModal;
 
-    console.log('✅ Smart Studio Presenter Pro ready.');
+    console.log('✅ SSIRO Classes ready.');
   }
 
   private wireGesturesAndShortcuts(): void {

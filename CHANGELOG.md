@@ -1,6 +1,15 @@
-# Changelog — Smart Studio Presenter Pro
+# Changelog — SSIRO Classes
 
-All notable changes to "Smart Studio Presenter Pro" are documented in this file.
+All notable changes to SSIRO Classes (formerly "Smart Studio Presenter Pro") are documented in this file.
+
+## [1.5.0] - 2026-12-14
+### Changed
+- App is now named "SSIRO Classes" everywhere (title, installed-app name, settings, install prompts, recordings `SSIRO_Class_*.webm`). Storage keys are unchanged, so saved decks, keys and settings stay.
+- Updates no longer reload the app in the middle of a class: a new version downloads in the background and opens the next time the app is started.
+### Performance
+- Removed the leftover Netlify-badge watcher (a DOM-wide MutationObserver plus two 250–300 ms timers that ran for the whole session).
+### Removed
+- Android APK project (Capacitor), APK build workflow, Windows launcher/updater scripts, old audit evidence folder. The app is used as an installed web app on PC and the digital board.
 
 ## [1.4.6]
 ### Added

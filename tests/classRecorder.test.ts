@@ -83,7 +83,7 @@ describe('ClassRecorder (local screen recorder)', () => {
   });
 
   it('builds a safe file name and picks a webm mime', () => {
-    expect(recordingFileName(new Date(2026, 11, 10, 9, 5))).toBe('SmartStudio_Class_2026-12-10_09-05.webm');
+    expect(recordingFileName(new Date(2026, 11, 10, 9, 5))).toBe('SSIRO_Class_2026-12-10_09-05.webm');
     expect(pickMimeType()).toContain('video/webm');
   });
 });

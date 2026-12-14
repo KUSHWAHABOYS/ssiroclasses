@@ -1,5 +1,4 @@
 // MIC-AI: Universal HTTP Client with Native APK Support & CORS Detection
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
 
 export type AIErrorCode =
   | 'invalid_key'
@@ -45,7 +44,7 @@ export interface HttpResponse<T = any> {
 
 export class HttpClient {
   /**
-   * Universal fetch: uses CapacitorHttp on native Android, standard fetch in browser
+   * Browser fetch with host check and unified error handling
    */
   async request<T = any>(options: HttpRequestOptions): Promise<HttpResponse<T>> {
     const {
@@ -76,58 +75,7 @@ export class HttpClient {
       }
     }
 
-    // Check if running inside native Android Capacitor container
-    const isNative = Capacitor.isNativePlatform();
-
-    if (isNative) {
-      return this.requestNative<T>(url, method, headers, data, providerId);
-    } else {
-      return this.requestBrowser<T>(url, method, headers, data, signal, providerId);
-    }
-  }
-
-  private async requestNative<T>(
-    url: string,
-    method: string,
-    headers: Record<string, string>,
-    data: any,
-    providerId: string
-  ): Promise<HttpResponse<T>> {
-    try {
-      const response = await CapacitorHttp.request({
-        url,
-        method,
-        headers,
-        data: typeof data === 'object' ? data : undefined
-      });
-
-      const ok = response.status >= 200 && response.status < 300;
-      let responseData = response.data;
-      if (typeof responseData === 'string') {
-        try {
-          responseData = JSON.parse(responseData);
-        } catch {}
-      }
-
-      if (!ok) {
-        this.handleHttpError(response.status, responseData, providerId);
-      }
-
-      return {
-        status: response.status,
-        ok,
-        data: responseData,
-        headers: response.headers || {}
-      };
-    } catch (err: any) {
-      if (err instanceof AIRequestError) throw err;
-      throw new AIRequestError(
-        `नेटवर्क त्रुटि (Android Native): ${err.message || 'Connection failed'}`,
-        'network_error',
-        0,
-        providerId
-      );
-    }
+    return this.requestBrowser<T>(url, method, headers, data, signal, providerId);
   }
 
   private async requestBrowser<T>(

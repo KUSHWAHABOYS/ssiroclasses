@@ -71,7 +71,7 @@ const openrouterProvider = new OpenAICompatProvider({
   defaultVisionModel: 'google/gemini-2.0-flash-001',
   extraHeaders: {
     'HTTP-Referer': 'https://decodingindology.com',
-    'X-Title': 'Smart Studio Presenter Pro'
+    'X-Title': 'SSIRO Classes'
   }
 });
 

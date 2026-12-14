@@ -1,6 +1,6 @@
 export const i18n = {
   hi: {
-    appTitle: 'स्मार्ट स्टूडियो प्रस्तुतकर्ता प्रो',
+    appTitle: 'SSIRO Classes',
     channelName: 'SSIRO Classes',
     openDeck: 'डेक खोलें',
     board: 'ब्लैकबोर्ड',
@@ -39,7 +39,7 @@ export const i18n = {
     spotlight: 'स्पॉटलाइट'
   },
   en: {
-    appTitle: 'Smart Studio Presenter Pro',
+    appTitle: 'SSIRO Classes',
     channelName: 'SSIRO Classes',
     openDeck: 'Open Deck',
     board: 'Blackboard',

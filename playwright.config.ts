@@ -8,7 +8,7 @@ export default defineConfig({
   },
   fullyParallel: false,
   workers: 1,
-  reporter: [['list'], ['json', { outputFile: 'audit/evidence/playwright-results.json' }]],
+  reporter: [['list']],
   use: {
     baseURL: 'http://localhost:5173',
     trace: 'off',

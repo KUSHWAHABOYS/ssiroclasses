@@ -15,7 +15,7 @@ export const VIEWPORTS = [
 ];
 
 export async function saveEvidenceScreenshot(page: Page, id: string, name: string): Promise<string> {
-  const dir = path.join(process.cwd(), 'audit', 'evidence', id);
+  const dir = path.join(process.cwd(), 'test-results', 'evidence', id);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
@@ -25,7 +25,7 @@ export async function saveEvidenceScreenshot(page: Page, id: string, name: strin
 }
 
 export async function recordEvidenceLog(id: string, logContent: string): Promise<void> {
-  const dir = path.join(process.cwd(), 'audit', 'evidence', id);
+  const dir = path.join(process.cwd(), 'test-results', 'evidence', id);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }

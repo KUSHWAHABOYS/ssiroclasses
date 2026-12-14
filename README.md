@@ -1,4 +1,6 @@
-# Smart Studio Presenter Pro (स्मार्ट स्टूडियो प्रस्तुतकर्ता प्रो)
+# SSIRO Classes
+
+**ऐप खोलें / Install:** https://kushwahaboys.github.io/ssiroclasses/
 
 > **Designed for Hindi YouTube Educator (*Decoding Indology*)**  
 > Optimized for 75"–86" Android 4K Smart Boards (Touch + Stylus/Finger) & PC/Laptop Screen-Shared to StreamYard / OBS Studio.
@@ -10,7 +12,7 @@
 1. **100% Client-Side & Zero-Server Dependency**:
    - Zero database, zero telemetry, zero accounts.
    - All presentation decks, cached pages, settings, and AES-GCM encrypted vault tokens remain strictly on your local device.
-   - Fully functional offline as an installed PWA or Android APK.
+   - Fully functional offline as an installed web app (PC + digital board).
 
 2. **Ultra-Sharp 4K Rendering**:
    - High-fidelity PDF rendering with 3× supersampling and local Web Worker.
@@ -95,7 +97,7 @@
 ## 🤖 AI Providers & Keys (बहु-प्रदाता AI राउटर)
 
 ### Supported Providers
-Smart Studio Presenter Pro features a zero-server, multi-provider AI router (`src/ai/aiRouter.ts`) supporting:
+SSIRO Classes features a zero-server, multi-provider AI router (`src/ai/aiRouter.ts`) supporting:
 - **Google Gemini**: Google Generative Language API via `x-goog-api-key` header (Flash 2.0, 1.5 Pro, 1.5 Flash).
 - **Anthropic Claude**: Messages API with `x-api-key` and browser direct access (Claude 3.5 Sonnet, 3.5 Haiku, Claude 3.7).
 - **OpenAI**: `/chat/completions` with Bearer auth (GPT-4o, GPT-4o-mini).
@@ -127,13 +129,6 @@ Smart Studio Presenter Pro features a zero-server, multi-provider AI router (`sr
   - **Fastest / Cheapest**: Lowest latency and token consumption.
 - **Automated Fallback Chain**: If a model encounters a rate limit, quota exhaustion, or temporary outage, the router automatically attempts the next ranked model for that provider, then falls back to secondary configured providers with a non-blocking toast.
 - **Abort Control**: In-flight AI requests are immediately aborted (`AbortController`) whenever the educator changes slides or closes the AI panel.
-
-### Browser CORS vs. Android APK
-- **Browser CORS Reality**: Web browsers enforce Cross-Origin Resource Sharing. Gemini, Anthropic (with browser header), and OpenRouter permit direct web browser calls.
-- **Android APK Advantage**: On the Android 4K APK build, `CapacitorHttp` natively routes provider requests, bypassing browser CORS restrictions entirely and allowing direct connections to OpenAI, Grok, Groq, Mistral, and DeepSeek.
-
-
----
 
 ## ✍️ Smart Ink & Auto-Beautify (स्मार्ट इंक)
 
@@ -224,66 +219,21 @@ The production assets in `dist/` include `manifest.webmanifest`, `sw.js` (Workbo
 
 ---
 
-## 📱 Android APK Build & Board Installation
-
-### Android Project Configuration
-The project includes a ready-to-build Android Capacitor project under `android/`:
-- **Orientation**: `android:screenOrientation="sensorLandscape"` in `AndroidManifest.xml`.
-- **Hardware Acceleration**: `android:hardwareAccelerated="true"` and `android:largeHeap="true"` for smooth 4K 60fps drawing.
-- **Microphone & Internet**: `RECORD_AUDIO` and `INTERNET` permissions declared.
-- **MainActivity**: Implements `WindowInsetsControllerCompat` Immersive Sticky Mode (`BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`), `FLAG_KEEP_SCREEN_ON`, media playback without user gesture, and WebChromeClient permission handling.
-
-### How to Compile the APK
-
-1. Ensure **Android Studio** (Hedgehog or newer) with Android SDK 34 and JDK 17/21 is installed.
-2. Sync web assets into Android project:
-   ```bash
-   npm run build
-   npx cap sync android
-   ```
-3. Open in Android Studio or compile via command line:
-   ```bash
-   cd android
-   ./gradlew assembleDebug
-   ```
-4. The generated debug APK will be located at:
-   `android/app/build/outputs/apk/debug/app-debug.apk`
-
-### Sideloading onto Android 4K Smart Board (75"–86")
-
-#### Method A: USB Flash Drive (Easiest)
-1. Copy `app-debug.apk` onto a USB drive formatted with FAT32 or exFAT.
-2. Plug the USB drive into the smart board's front or side USB port.
-3. Open the smart board's built-in **File Manager** / **Finder**.
-4. Navigate to the USB storage, tap `app-debug.apk`, and confirm **Install**.
-   *(If prompted, allow "Install unknown apps" for File Manager in Android Settings).*
-5. Open **Smart Studio** from the smart board app drawer. It will launch directly into edge-to-edge landscape fullscreen.
-
-#### Method B: Wireless ADB
-1. Enable **Developer Options** and **Network ADB Debugging** on the smart board.
-2. From your PC:
-   ```bash
-   adb connect <SMART_BOARD_IP_ADDRESS>:5555
-   adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-   ```
-
----
-
 ## 🎥 OBS Studio & StreamYard Setup Guide
 
 ### Optimal Stream Sharing Setup
 1. In OBS Studio or StreamYard, select **Screen Share / Window Capture**.
-2. Target the Smart Studio browser window or smart board screen.
+2. Target the SSIRO Classes browser window or smart board screen.
 3. Press **F** or click the **Zen** button to enter Zen Fullscreen mode.
    *(All headers, channel badges, and chevrons fade out, leaving 100% clean presentation slide space).*
 
 ### Chroma-Key Blackboard Studio Setup
-1. In Smart Studio, switch to Blackboard Studio by pressing **B** or tapping the **Board** button.
+1. In SSIRO Classes, switch to Blackboard Studio by pressing **B** or tapping the **Board** button.
 2. Select the **Pure Chroma Green** theme (pill with `#00FF00`).
 3. In OBS Studio:
    - Right-click the video source ➔ **Filters** ➔ **Add Filter (+)** ➔ **Chroma Key**.
    - Set **Key Color Type** to **Green**.
-   - Because Smart Studio uses exact `#00FF00` flat color with zero texture, the background becomes 100% transparent instantly with zero green fringing.
+   - Because SSIRO Classes uses exact `#00FF00` flat color with zero texture, the background becomes 100% transparent instantly with zero green fringing.
    - The instructor's handwriting in white, saffron, cyan, ruby red, or yellow floats cleanly over your live video stream!
 
 ---
@@ -345,7 +295,7 @@ The project includes a ready-to-build Android Capacitor project under `android/`
 
 ## 🌟 Welcome Screen Customization
 
-Smart Studio Presenter Pro features an instant, cold-start welcome splash ("Welcome to SSIRO Classes") rendered with bundled high-contrast typography (*Noto Sans Devanagari 800*, *Inter 800*).
+SSIRO Classes features an instant, cold-start welcome splash ("Welcome to SSIRO Classes") rendered with bundled high-contrast typography (*Noto Sans Devanagari 800*, *Inter 800*).
 
 - **Brand Defaults**: Defined in `src/brand.ts`:
   ```ts
@@ -382,7 +332,7 @@ Generated assets:
 
 ## 🤖 AI Economy Mode (New in v1.4.0)
 
-Smart Studio Presenter Pro features an intelligent, cost-minimizing AI architecture designed to run on the highest free-quota model tier by default, prevent quota burnouts, and eliminate raw error dumps.
+SSIRO Classes features an intelligent, cost-minimizing AI architecture designed to run on the highest free-quota model tier by default, prevent quota burnouts, and eliminate raw error dumps.
 
 ### 1. Dynamic Economy Model Selection
 - **Dynamic Catalog Ranking (`src/ai/modelCatalog.ts`)**: Models are never hardcoded. After your Gemini API key validates, the model list is retrieved and ranked dynamically against official Google AI Studio rate-limit guidelines.
@@ -422,7 +372,7 @@ Smart Studio Presenter Pro features an intelligent, cost-minimizing AI architect
 
 ## ✍️ Ink Without AI (Pure Code First)
 
-Smart Studio Presenter Pro implements a strict **Code First** rule: no feature may call an external AI API if deterministic code can do the job.
+SSIRO Classes implements a strict **Code First** rule: no feature may call an external AI API if deterministic code can do the job.
 
 ### 1. Highlighting & Underlining (100% Offline)
 - **Highlighter Clean Band ($\le 0.15$s)**: Freehand marker sweeps compute principal stroke axis within 150ms and convert to a flat, straight band with constant user-selected thickness and flat butt caps. Multi-line sweeps over text automatically snap to individual text lines with 2px padding.
@@ -443,7 +393,7 @@ Smart Studio Presenter Pro implements a strict **Code First** rule: no feature m
 
 ## 🎙️ Voice Commands (Local Grammar First)
 
-The microphone in Smart Studio Presenter Pro is completely user-controlled, strictly OFF by default, and powered by an extensive local Hindi & English grammar dictionary requiring **zero AI API calls**.
+The microphone in SSIRO Classes is completely user-controlled, strictly OFF by default, and powered by an extensive local Hindi & English grammar dictionary requiring **zero AI API calls**.
 
 ### 1. Privacy & Visual Safety
 - **No Transcripts Stored or Displayed**: Voice commands provide instantaneous icon-only visual feedback (e.g., 🎙️ ➡️, 🎙️ ✏️, 🎙️ 🔴). Spoken sentences are never toasted or stored on canvas, keeping OBS Studio and YouTube recordings completely clean.

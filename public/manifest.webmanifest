@@ -1,6 +1,6 @@
 {
-  "name": "Smart Studio Presenter Pro",
-  "short_name": "SmartStudio",
+  "name": "SSIRO Classes",
+  "short_name": "SSIRO Classes",
   "description": "Fullscreen 4K Teaching & Presentation Studio for Educators (SSIRO Classes)",
   "start_url": "./",
   "scope": "./",

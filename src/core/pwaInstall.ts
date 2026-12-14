@@ -16,7 +16,7 @@ export class PwaInstallManager {
       this.updateInstallButtonsVisibility(false);
       window.dispatchEvent(
         new CustomEvent('app-toast', {
-          detail: { message: '🎉 Smart Studio successfully installed!', isError: false }
+          detail: { message: '🎉 SSIRO Classes successfully installed!', isError: false }
         })
       );
     });
@@ -55,7 +55,7 @@ export class PwaInstallManager {
       window.dispatchEvent(
         new CustomEvent('app-toast', {
           detail: {
-            message: '💡 Click 3-dots (⋮) in Chrome ➔ select "Install Smart Studio" (or "Add to Home Screen").',
+            message: '💡 Click 3-dots (⋮) in Chrome ➔ select "Install SSIRO Classes" (or "Add to Home Screen").',
             isError: false
           }
         })

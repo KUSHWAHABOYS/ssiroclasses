@@ -8,7 +8,7 @@ import { slideRenderer } from '../presenter/renderer';
 import { changeLogoModal } from './changeLogoModal';
 import { classRecorder, recorderSupport, recordingFileName, downloadBlob } from '../tools/classRecorder';
 
-const APP_VERSION = '1.4.5';
+const APP_VERSION = '1.5.0';
 
 export type SettingsTabId =
   | 'tab-general'
@@ -70,7 +70,7 @@ export class SettingsPanel {
                   Settings
                 </h1>
                 <span style="padding:3px 10px; border-radius:9999px; background:rgba(245,158,11,0.12); color:#fbbf24; border:1px solid rgba(245,158,11,0.28); font-size:12px; font-weight:600; letter-spacing:0.3px;">
-                  Smart Studio Pro v${APP_VERSION}
+                  SSIRO Classes v${APP_VERSION}
                 </span>
               </div>
               <p style="font-size:12.5px; color:#94a3b8; margin:2px 0 0 0;">
@@ -1585,7 +1585,7 @@ export class SettingsPanel {
     const isFull = !!document.fullscreenElement;
 
     return [
-      '=== SMART STUDIO 4K LAYOUT REPORT ===',
+      '=== SSIRO CLASSES 4K LAYOUT REPORT ===',
       `• Timestamp: ${new Date().toISOString()}`,
       `• Viewport: ${window.innerWidth} × ${window.innerHeight} px`,
       `• Device Pixel Ratio (DPR): ${dpr}`,
@@ -1610,13 +1610,13 @@ export class SettingsPanel {
     alert(
       '🎥 STREAMING & OBS STUDIO GUIDE:\n\n' +
       '1. OBS Studio Window Capture:\n' +
-      '   - Add Source ➔ Window Capture ➔ Select "Smart Studio Presenter Pro".\n' +
-      '   - Press "F" in Smart Studio for Zen Fullscreen (0px borders).\n\n' +
+      '   - Add Source ➔ Window Capture ➔ Select "SSIRO Classes".\n' +
+      '   - Press "F" in SSIRO Classes for Zen Fullscreen (0px borders).\n\n' +
       '2. StreamYard Screen Share:\n' +
-      '   - Click Share ➔ Screen ➔ Chrome Tab ➔ Choose "Smart Studio Presenter Pro".\n' +
+      '   - Click Share ➔ Screen ➔ Chrome Tab ➔ Choose "SSIRO Classes".\n' +
       '   - Enable "Share audio" for slide media.\n\n' +
       '3. Blackboard Chroma Keying (#00FF00):\n' +
-      '   - In Smart Studio, switch Blackboard theme to "Pure Chroma Green".\n' +
+      '   - In SSIRO Classes, switch Blackboard theme to "Pure Chroma Green".\n' +
       '   - In OBS, right-click the Window Capture source ➔ Filters ➔ Add "Chroma Key".\n' +
       '   - Key Color Type: Green. The chalkboard turns transparent, superimposing your teaching ink over your camera feed!'
     );

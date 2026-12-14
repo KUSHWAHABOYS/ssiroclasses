@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Smart Studio Presenter Pro — SSIRO Classes</title>
+  <title>SSIRO Classes</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="theme-color" content="#0A1633" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -35,34 +35,8 @@
   <!-- WELCOME-CLEANUP: Removed connectModal.css link -->
 
   <style>
-    /* NETLIFY-KILLER: Complete elimination of Netlify Badge / Watermark */
-    [id*="netlify" i],
-    [class*="netlify" i],
-    [data-netlify],
-    iframe[src*="netlify" i],
-    a[href*="netlify" i],
-    div[class*="feedback" i],
-    .netlify-badge,
-    #netlify-badge,
-    netlify-badge,
-    body > div[style*="fixed"][style*="bottom"],
-    body > a[style*="fixed"][style*="bottom"],
-    body > a[href*="netlify" i] {
-      display: none !important;
-      opacity: 0 !important;
-      visibility: hidden !important;
-      pointer-events: none !important;
-      width: 0 !important;
-      height: 0 !important;
-      max-width: 0 !important;
-      max-height: 0 !important;
-      position: absolute !important;
-      left: -99999px !important;
-      top: -99999px !important;
-      z-index: -99999 !important;
-      transform: scale(0) !important;
-      overflow: hidden !important;
-    }
+    /* pressure-feedback pills stay hidden (were hidden by the old badge filter) */
+    .island-pressure-feedback { display: none !important; }
 
     /* SSIRO-UPDATE: Critical inline CSS for zero-flash Welcome Screen */
     .welcome-screen {
@@ -222,41 +196,6 @@
       100% { transform: scale(0.9); opacity: 0.8; }
     }
   </style>
-  <script>
-    /* NETLIFY-KILLER: Immediate Script-level Purge before page renders */
-    (function() {
-      function eradicateNetlify() {
-        try {
-          var els = document.querySelectorAll('[id*="netlify" i], [class*="netlify" i], a[href*="netlify" i], iframe[src*="netlify" i], netlify-badge, .netlify-badge');
-          for (var i = 0; i < els.length; i++) {
-            els[i].remove();
-          }
-          if (document.body) {
-            var kids = document.body.children;
-            for (var j = kids.length - 1; j >= 0; j--) {
-              var k = kids[j];
-              if (k.id !== 'stage' && k.id !== 'app' && k.tagName !== 'SCRIPT' && k.tagName !== 'STYLE') {
-                var txt = (k.textContent || '').toLowerCase();
-                if (txt.indexOf('netlify') !== -1 || (k.querySelector && k.querySelector('a[href*="netlify" i]'))) {
-                  k.remove();
-                }
-              }
-            }
-          }
-        } catch (e) {}
-      }
-      eradicateNetlify();
-      if (typeof MutationObserver !== 'undefined') {
-        var obs = new MutationObserver(eradicateNetlify);
-        if (document.documentElement) {
-          obs.observe(document.documentElement, { childList: true, subtree: true });
-        }
-      }
-      document.addEventListener('DOMContentLoaded', eradicateNetlify);
-      window.addEventListener('load', eradicateNetlify);
-      setInterval(eradicateNetlify, 250);
-    })();
-  </script>
 </head>
 <body class="state-welcome">
   <!-- Stage fills whole viewport: 100vw x 100dvh, margin 0, padding 0, background #000 -->

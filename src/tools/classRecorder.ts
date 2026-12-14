@@ -37,7 +37,7 @@ export function pickMimeType(): string {
 
 export function recordingFileName(d: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `SmartStudio_Class_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}.webm`;
+  return `SSIRO_Class_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}.webm`;
 }
 
 export class ClassRecorder {
