@@ -264,7 +264,7 @@ export class ZoomGestureHandler {
         return;
       }
 
-      // READING: plain mouse wheel moves the page (setting: up-down / left-right / off). Shift swaps direction.
+      // READING: plain mouse wheel moves the page smoothly; at the page end it turns the page (setting: up-down / left-right / off). Shift swaps direction.
       if (state.activeTool === 'magnifier' || state.appState !== 'deck' || state.isBoardMode) return;
       const mode = state.settings.wheelScrollMode || 'vertical';
       if (mode === 'off') return;
@@ -274,11 +274,11 @@ export class ZoomGestureHandler {
       if (mode === 'horizontal') [dx, dy] = [dy, dx];
       if (e.shiftKey && dx === 0) [dx, dy] = [dy, dx];
       if (!dx && !dy) return;
+      e.preventDefault();
       if (zoomController.getScale() > 1.05) {
-        e.preventDefault();
         zoomController.panBy(-dx, -dy);
-      } else if (pageScroll.scrollBy(-dx, -dy)) {
-        e.preventDefault();
+      } else {
+        pageScroll.wheel(dx, dy);
       }
     }, { passive: false });
 

@@ -40,12 +40,12 @@ export class SlideRenderer {
   /* ---------- READING: page scroll (pages larger than the screen, e.g. portrait PDF in Fill mode) ---------- */
   private scrollX = 0;
   private scrollY = 0;
-  private pendingAnchor: 'top' | { x: number; y: number } | null = null;
+  private pendingAnchor: 'top' | 'bottom' | { x: number; y: number } | null = null;
   private lastView = { w: 0, h: 0 };
   private scrollShiftListener: ((dx: number, dy: number) => void) | null = null;
 
   /** Next render of a (new) page starts at its top, or at a remembered offset. */
-  anchorNextRender(anchor: 'top' | { x: number; y: number }): void {
+  anchorNextRender(anchor: 'top' | 'bottom' | { x: number; y: number }): void {
     this.pendingAnchor = anchor;
   }
 
@@ -115,6 +115,9 @@ export class SlideRenderer {
       if (this.pendingAnchor === 'top') {
         this.scrollX = 0;
         this.scrollY = r.maxY; // top edge of the page at top of screen
+      } else if (this.pendingAnchor === 'bottom') {
+        this.scrollX = 0;
+        this.scrollY = r.minY; // bottom edge of the page at bottom of screen
       } else {
         this.scrollX = this.pendingAnchor.x;
         this.scrollY = this.pendingAnchor.y;

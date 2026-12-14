@@ -2,6 +2,11 @@
 
 All notable changes to SSIRO Classes (formerly "Smart Studio Presenter Pro") are documented in this file.
 
+## [1.6.1] - 2026-12-14
+### Changed
+- Removed the book-style page-turn animation and its sound (and their settings). Pages change instantly.
+- Mouse wheel scrolls the page smoothly; a fresh wheel turn at the bottom of a page opens the next page (at its top), at the top opens the previous page (at its bottom). A fast scroll that just reaches the end never changes the page. Slides that fit the screen change with each wheel turn.
+
 ## [1.6.0] - 2026-12-14
 ### Added
 - Page scroll for pages larger than the screen (e.g. portrait PDFs in Fill mode): mouse wheel (up/down, Shift = sideways), two-finger drag, Move tool / middle-mouse drag, and one-finger drag with the Select tool. No on-screen scroll buttons. Ink moves together with the page.

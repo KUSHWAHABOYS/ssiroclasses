@@ -5,14 +5,13 @@ import { layerManager } from '../core/layers';
 // SSIRO-UPDATE: Import zoom and magnifier controllers
 import { zoomController } from '../zoom/zoomController';
 import { magnifierLensController } from '../zoom/magnifierLens';
-// READING: page scroll + book-style page turn
+// READING: page scroll
 import { pageScroll } from './pageScroll';
-import { pageTurnEffect } from './pageTurn';
 
 export class NavigationController {
   private isNavigating = false;
 
-  async goToPage(targetPage: number, explicitDirection?: 'next' | 'prev' | 'jump'): Promise<void> {
+  async goToPage(targetPage: number, _explicitDirection?: 'next' | 'prev' | 'jump'): Promise<void> {
     const state = store.getState();
     // WELCOME-FIX: Navigation is inert if not in 'deck' state
     if (state.appState !== 'deck') return;
@@ -25,11 +24,7 @@ export class NavigationController {
 
     this.isNavigating = true;
     const oldPage = state.currentPage;
-    const direction = explicitDirection || (clamped > oldPage ? 'next' : 'prev');
 
-    // READING: picture of the current page (slide + ink) for the book-style turn
-    const effect = store.getState().settings.pageTurnEffect || 'book';
-    const oldShot = effect === 'book' ? pageTurnEffect.snapshot() : null;
     pageScroll.onPageChange(oldPage, clamped);
 
     // Guaranteed Auto-erase: synchronously clear before new slide is painted
@@ -47,29 +42,13 @@ export class NavigationController {
     // Paint slide
     const page = deck.pages[clamped - 1];
     if (page) {
+      // Instant page change (no animation, no sound)
       await slideRenderer.renderSlide(page);
-      // READING: turn the page like a book (or the classic slide glide / nothing)
-      if (effect === 'book' && oldShot) {
-        pageTurnEffect.play(direction, oldShot);
-      } else if (effect !== 'none') {
-        this.playSlideTransition(direction);
-      }
-      pageTurnEffect.playSound();
       // Pre-render adjacent
       slideRenderer.preRenderAdjacent(deck.pages, clamped);
     }
 
     this.isNavigating = false;
-  }
-
-  private playSlideTransition(dir: 'next' | 'prev' | 'jump'): void {
-    const canvas = layerManager.slideCanvas;
-    if (!canvas) return;
-    const cls = dir === 'next' ? 'slide-anim-next' : dir === 'prev' ? 'slide-anim-prev' : 'slide-anim-jump';
-    canvas.classList.remove('slide-anim-next', 'slide-anim-prev', 'slide-anim-jump');
-    // Force DOM reflow so browser restarts the CSS animation cleanly
-    void canvas.offsetWidth;
-    canvas.classList.add(cls);
   }
 
   nextPage(): void {

@@ -79,10 +79,8 @@ export interface AppSettings {
   manualCropRight: number;
   // TOOLBAR: Shape & Tool Idle Revert (30s default, 0 = stay on tool forever)
   autoRevertToPenSeconds?: number;
-  // READING: page scroll by mouse wheel, book-style page turn and its sound
+  // READING: mouse wheel scrolls the page; at the page end it turns to next/previous page
   wheelScrollMode: 'vertical' | 'horizontal' | 'off';
-  pageTurnEffect: 'book' | 'slide' | 'none';
-  pageTurnSound: boolean;
 }
 
 const SETTINGS_STORAGE_KEY = 'smart_studio_settings_v1';
@@ -168,9 +166,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   manualCropLeft: 0,
   manualCropRight: 0,
   autoRevertToPenSeconds: 30,
-  wheelScrollMode: 'vertical',
-  pageTurnEffect: 'book',
-  pageTurnSound: true
+  wheelScrollMode: 'vertical'
 };
 
 export function generateSyncUrl(settings?: AppSettings): string {
